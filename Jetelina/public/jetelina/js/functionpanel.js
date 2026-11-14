@@ -1096,7 +1096,7 @@ const dropThisTable = (tables) => {
       if (m == null || m == "") {
         m = chooseMsg('fail-msg', '', '');
       } else if (m.indexOf("wrong pass phrase")) {
-        login.sw = null;
+        loginuser.sw = null;
       }
     }
 
@@ -2280,7 +2280,7 @@ const showGenelicPanel = (b) => {
       */
       $(GENELICPANELTEXT).text("Sub Query:");
 
-      if ($.trim($(GENELICPANELINPUT).val()) < 6) {
+      if ($.trim($(GENELICPANELINPUT).val()).length < 6) {
         $(GENELICPANELINPUT).val("where ");
       }
 
@@ -2340,8 +2340,8 @@ const deleteThisApi = (apis) => {
       m = result["message from Jetelina"];
       if (m == null || m == "") {
         m = chooseMsg('fail-msg', '', '');
-      } else if (m.indexOf("wrong pass phrase")) {
-        login.sw = null;
+      } else if (m.indexOf("wrong pass phrase") != -1) {
+        loginuser.sw = null;
       }
     }
 
@@ -2370,10 +2370,10 @@ const whichCommandsInOrders = (s) => {
         case 'cancel': c = "cancel"; break;
         case "clean up": c = "cleanup"; break;
         case "file upload": c = "fileupload"; break;
-        case "show table list", "show api list": c = TABLEAPILISTOPEN; break;
+        case "show table list": case "show api list": c = TABLEAPILISTOPEN; break;
         case "file open": c = FILESELECTOROPEN; break;
         case "open or close table/api": case "select columns": case "select columns all": c = SELECTITEM; break;
-        case "open sub query panel": c = subquery; break;
+        case "open sub query panel": c = "subquery"; break;
         case "drop table": case "delete api": case "TABLEAPIDELETE": c = TABLEAPIDELETE; break;
         case "post": c = "post"; break;
         case "preapitest": c = "preapitest"; break;
@@ -2381,7 +2381,7 @@ const whichCommandsInOrders = (s) => {
         case "switchdb": c = "switchdb"; break;
         case TABLEMIGRATION: c = TABLEMIGRATION; break;
         case TABLEMIGRATIONCANCELLATION: c = TABLEMIGRATIONCANCELLATION; break;
-        case "recreatapi": c = "recreateapi"; break;
+        case "recreateapi": c = "recreateapi"; break;
         default:
           break;
       }
