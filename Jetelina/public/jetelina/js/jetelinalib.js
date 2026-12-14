@@ -47,12 +47,14 @@
       showMigTableList(b) "#migration_panel" show or hide
       showPreciousPanel(b) "#jetelina_teach_you_smg" show or hide
       jsonFromCheck(s) check for json form in mongodb
-      guidancePageFootLinkController(n) create cmd and call guidancePageController in case of clickcing the page link on the footer 
-      guidancePageController(n) move the guidance page order by 'n' 
+      *guidancePageFootLinkController(n) create cmd and call guidancePageController in case of clickcing the page link on the footer 
+      *guidancePageController(n) move the guidance page order by 'n' 
       jetelinaPanelPositionController(b) JETELINAPANEL position change 
       determindDateStart2End(dates) pick the min date and max date within query date array
       changeChatGirlImage(imgtype) switching chat box image.
       findItemnameFromlist(tag,name) finding 'name' in the list of ordering 'tag' panel.
+      postAjax2AI(url,data) send chat words to AI. CAUTION: this is async function.
+      gripTableOrApiName(st) pick up table name or api name, if there is in 'st'
 */
 const JETELINACHATTELL = `${JETELINAPANEL} [name='jetelina_tell']`;
 const SOMETHINGMSGPANEL = "#something_msg";
@@ -94,8 +96,8 @@ let whatJetelinaTold = ""; // what jetelina was telling in just previous time
 let relatedDataList = {}; // relation data to table/api has been contained here as temporary
 let messageScrollTimerID; // '#someting_msg' auto scroll timer interval 
 let apitestScrollTimerID; // '#apitest' auto scroll timer interval
-let original_chatbox_input_text = ""; // original text in Jetelina chatbox.
 let isSuggestion = false; // existing the suggestion, true -> is, false -> is not
+let retAi = {};
 /**
  * 
  * @function getScenarioFile
@@ -214,8 +216,8 @@ const checkResult = (o) => {
                     preventing its unexpected updating 
             */
             if (presentaction.config_name != null) {
-                presentaction.config_name = null;
-                presentaction.config_data = null;
+//                presentaction.config_name = null;
+//                presentaction.config_data = null;
             }
         }
     } else {
@@ -642,6 +644,14 @@ const getAjaxData = (url) => {
                     }
 
                     m = 'success-msg';
+
+                    if(url == scenario['function-dev-test-url'][0]){
+                        m = 'success-test-db-msg';
+                    }
+
+                    if(url == scenario['function-dev-test-url'][0]){
+                        m = 'success-test-db-msg';
+                    }
                 }
             } else {
                 cmdCandidates = [];
@@ -839,8 +849,6 @@ const postMigAjax = (s) => {
         inprogress = false;
     });
 }
-
-
 /**
  * @function postAjaxData
  * @param {string} url execute url
@@ -1339,7 +1347,7 @@ const typing = (i, m) => {
  * 
  * behavior of hitting enter key in the chat box by user
  */
-const chatKeyDown = (cmd) => {
+const chatKeyDown = async (cmd) => {
     let ut = ""; // ut is the input character by user
     let m = ""; // chatbox message string by Jetelina
 
@@ -1357,9 +1365,16 @@ const chatKeyDown = (cmd) => {
     }
 
     if (cmd == null) {
-        original_chatbox_input_text = $(JETELINACHATBOX).val();
-        ut = original_chatbox_input_text.toLowerCase();
+        ut = $(JETELINACHATBOX).val().toLowerCase();
         ut = ut.replaceAll(',', ' ').replaceAll(':', ' ').replaceAll(';', ' ');
+
+        if(stage == "lets_do_something"){
+//            gripTableOrApiName(ut);
+            let data = `{"chat_sentence":"${ut}","stage":"${stage}"}`;
+            await postAjax2AI(scenario["function-chat-ai-url"][0], data);
+            retAi.originalUt = ut;
+            ut = retAi.action;
+        }
     } else {
         ut = cmd.toLowerCase();
     }
@@ -1372,9 +1387,14 @@ const chatKeyDown = (cmd) => {
         if (inScenarioChk(ut, 'guidance-goto-jetelinaorg-cmd')) {
             window.open(scenario["jetelina-web-site-url"][0], "_blank");
         } else {
-            //            m = guidancePageController(ut);
-            if (ut.startsWith("go")) {
-                let gcom = ut.split(" ");
+            let gut = ut;
+            if(retAi.originalUt != null){
+                gut = retAi.originalUt;
+            }
+
+            if (gut.startsWith("go")) {
+                let gcom = gut.split(" ");
+            
                 if (0 < gcom.length) {
                     for (k in gcom) {
                         if (gcom[k].startsWith("m") && 1 < gcom[k].length) {
@@ -1435,10 +1455,17 @@ const chatKeyDown = (cmd) => {
             */
             //            if (m.length == 0) {
             // check ordered the command list
-            if (inScenarioChk(ut, 'guidance-cmd')) {
+            let guidemecmd = ut;
+            if(retAi.originalUt != null && retAi.originalUt != ""){
+                guidemecmd = retAi.originalUt;
+            }
+
+//            if (inScenarioChk(ut, 'guidance-cmd')) {
+            if (inScenarioChk(guidemecmd, 'guidance-cmd')) {
                 showGuidance(true);
                 m = chooseMsg("starting-6a-msg", "", "");
-            } else if ($(GUIDANCE).is(":visible") && inScenarioChk(ut, 'general-thanks-cmd')) {
+//            } else if ($(GUIDANCE).is(":visible") && inScenarioChk(ut, 'general-thanks-cmd')) {
+            } else if ($(GUIDANCE).is(":visible") && inScenarioChk(guidemecmd, 'general-thanks-cmd')) {
                 showGuidance(false);
                 m = chooseMsg('waiting-next-msg', "", "");
                 if (loginuser.user_id == null) {
@@ -1477,7 +1504,8 @@ const chatKeyDown = (cmd) => {
                 $(".yourText").mouseover();
             } else {
                 $(".yourText").mouseout();
-                $(CHATBOXYOURTELL).text(ut);
+//                $(CHATBOXYOURTELL).text(ut);
+                $(CHATBOXYOURTELL).text(retAi.originalUt);
             }
 
             if (isVisibleApiAccessNumbersList() || isVisibleChartPanel() || isVisibleApiSpeedPanel()) {
@@ -1492,7 +1520,7 @@ const chatKeyDown = (cmd) => {
                     $(LINECHARTPANEL).hide();
                     hideApiAccessNumbersList();
                 } else if (inScenarioChk(ut, "general-thanks-cmd")) {
-                    openStatsPanel(false, ut);
+                    openStatsPanel(ut,false);
                     ret = chooseMsg('general-thanks-msg', loginuser.lastname, "c");
                 } else {
                     // hijack every command if showing and getting forcus on the api access numbers panel
@@ -1505,6 +1533,16 @@ const chatKeyDown = (cmd) => {
                         m = apiAccessNumbersListController(ut);
                     }
                 }
+            }else if(inScenarioChk(ut, "stats-all-graph-show-cmd")){
+                if(isApiAccessList){
+                    showApiAccessNumbersList();
+                }
+                if(isDbPiechart){
+                    $(PIECHARTPANEL).show();
+                }
+                if(isApiSpeedLineChart ){                
+                    $(LINECHARTPANEL).show()
+                }
             }
 
             /*
@@ -1516,19 +1554,20 @@ const chatKeyDown = (cmd) => {
             */
             switch (stage) {
                 case 1:
-                    if (inScenarioChk(ut, 'greeting-1-cmd')) {
+
+//                    if (inScenarioChk(ut, 'greeting-1-cmd')) {
                         /* say 'nice' if a user said 'fine' */
-                        m = chooseMsg('greeting-1a-msg', "", "");
-                    } else if (inScenarioChk(ut, 'greeting-2-cmd')) {
+//                        m = chooseMsg('greeting-1a-msg', "", "");
+//                    } else if (inScenarioChk(ut, 'greeting-2-cmd')) {
                         /* reply something your mood if a uer asks you 'how about you' */
-                        m = chooseMsg('greeting-2-msg', "", "");
-                    } else {
+//                        m = chooseMsg('greeting-2-msg', "", "");
+//                    } else {
                         /* lead to login with 'can I ask your name?' */
                         if (!$(GUIDANCE).is(":visible")) {
                             m = chooseMsg("starting-2-msg", "", "");
                             stage = 'login';
                         }
-                    }
+ //                   }
 
                     break;
                 case 'login':
@@ -1562,13 +1601,13 @@ const chatKeyDown = (cmd) => {
                             in previous version, this case had a meaning, however it has be lost 
                             in this version.
                             but wanna say something to the login user before starting the working.
-                            switch to the function panel with chatKeyDown("show tables"), indeed this string
+                            switch to the function panel with chatKeyDown("show table list"), indeed this string
                             is determind in the scenario 'func-show-table-list-cmd', then redirect to
                             'lets_do_somthing', meanwhile 'starting-6-msg' is displayed.
                     */
                     stage = 'lets_do_something';
 
-                    chatKeyDown("show tables");
+                    chatKeyDown("show table list");
                     getAjaxData(scenario["analyzed-data-collect-url"][3]);
                     m = chooseMsg("starting-6-msg", "", "");
 
@@ -1581,10 +1620,10 @@ const chatKeyDown = (cmd) => {
                     jetelinaPanelPositionController(false);
 
                     // test for migration
-                    if (inScenarioChk(ut, 'func-db-mig-hide-tables')) {
+                    if (inScenarioChk(ut, 'func-db-mig-hide-tables-cmd')) {
                         showMigTableList(false);
                         m = "migration hide";
-                    } else if (inScenarioChk(ut, 'func-db-mig-show-tables')) {
+                    } else if (inScenarioChk(ut, 'func-db-mig-show-tables-cmd')) {
                         m = getMigAjax();
                         if(m == null || m.length <1){
                             m = "migration show";
@@ -1649,7 +1688,8 @@ const chatKeyDown = (cmd) => {
                                         but after showing them to user, may the right one inputing.
                                         the first 'if' is maybe not hit, but secondly inputing may kit it.
                                 */
-                                if (ut == zzz) {
+//                                if (ut == zzz) {
+                                if (retAi.originalUt == zzz) {
                                     /*
                                         Tips:
                                             there is possilbility someting in multiscript[] yet.
@@ -1659,8 +1699,10 @@ const chatKeyDown = (cmd) => {
                                     multiscript.push(zzz);
                                     break;
                                 } else {
-                                    if (inScenarioChk(ut, zzz, 'config')) {
-                                        let r = countCandidates(ut, zzz, 'config');
+//                                    if (inScenarioChk(ut, zzz, 'config')) {
+                                    if (inScenarioChk(retAi.originalUt, zzz, 'config')) {
+//                                        let r = countCandidates(ut, zzz, 'config');
+                                        let r = countCandidates(retAi.originalUt, zzz, 'config');
                                         multi += r[0];
                                         multiscript.push(zzz);
                                     }
@@ -1699,6 +1741,7 @@ const chatKeyDown = (cmd) => {
                             if (presentaction.config_name != null) {
                                 if ($(SOMETHINGINPUT).is(":visible")) {
                                     if (inScenarioChk(ut, 'common-post-cmd')) {
+//                                    if (inScenarioChk(ut, 'config-update-cmd')) {
                                         let new_param = $(SOMETHINGINPUT).val();
                                         if (0 < new_param.length) {
                                             /*
@@ -1742,7 +1785,7 @@ const chatKeyDown = (cmd) => {
                         }
 
                         /* ①come here first, anyhow */
-                        if (inScenarioChk(ut, 'config-show-cmd')) {
+                        if (inScenarioChk(ut, 'config-show-cmd') || inScenarioChk(ut, 'config-update-cmd')) {
                             presentaction.cmd = CONFIGCHANGE;
                             cancelableCmdList.push(presentaction.cmd);
                             if (presentaction.config_name != null && presentaction.config_data != null) {
@@ -1785,7 +1828,7 @@ const chatKeyDown = (cmd) => {
                     } else if (inScenarioChk(ut, 'user-manage-add-cmd')) {
                         presentaction.cmd = USERMANAGE;
                         cancelableCmdList.push(presentaction.cmd);
-                        m = accountManager(ut);
+                        m = accountManager('user-manage-add-cmd');
                     }
 
                     break;
@@ -1930,7 +1973,8 @@ const logout = () => {
     presentaction = {};
     loginuser = {};
     cancelableCmdList = [];
-
+    retAi = {};
+    
     deleteSelectedItems();
     cleanUp("items");
     cleanUp("tables");
@@ -1953,6 +1997,8 @@ const getPreferentPropertie = (p) => {
         case 'cmd':
             if (preferent.cmd != null && 0 < preferent.cmd.length) {
                 c = preferent.cmd;
+            }else if(presentaction.cmd != null && 0<presentaction.cmd.length){
+                c = presentaction.cmd;
             }
 
             break;
@@ -1998,7 +2044,7 @@ const showGuidance = (b) => {
             left: "5%"
         }, ANIMATEDURATION).draggable();
 
-        guidancefootnote(1);
+//        guidancefootnote(1);
     } else {
         $(GUIDANCE).hide();
         if (loginuser.user_id == null) {
@@ -2019,6 +2065,9 @@ const inScenarioChk = (s, sc, type) => {
     let order;
     if (type == null) {
         order = scenario[`${sc}`];
+        if(s == sc){
+            return true;
+        }
     } else if (type == "config") {
         order = config[`${sc}`];
     }
@@ -2537,20 +2586,25 @@ const jsonFromCheck = (s) => {
  * @function guidancePageFootLinkController
  * @param {integer} n page number in the 'pnum'
  * 
+ * deprecated
  * create cmd and call guidancePageController in case of clickcing the page link on the footer 
  */
 const guidancePageFootLinkController = (n) => {
+/*
     if (n != null) {
         guidancePageController(`page ${n}`);
     }
+*/
 }
 /**
  * @function guidancePageController
  * @param {String} cmd: user input in the chatbox
  * 
+ * deprecated
  * move the guidance page 
  */
 const guidancePageController = (cmd) => {
+/*
     let totalpagenumbers = $(`${GUIDANCE} div[name^="page"]`).length;
     let pn = "";
     let currentPage = 1;
@@ -2600,16 +2654,19 @@ const guidancePageController = (cmd) => {
     guidancefootnote(movetoPage);
 
     return chooseMsg('stats-graph-show-msg', '', '');
+*/
 }
 /**
  * @function guidancefootnote
  * 
  * @param {integer} p move to pange number
  * 
+ * deprecated
  * set page numbers on the footnote of guidance panges
  */
 const guidancefootnote = (p) => {
     // create page fotter
+/*
     let totalpagenumbers = $(`${GUIDANCE} div[name^="page"]`).length;
     let pages = "Page ";
 
@@ -2620,6 +2677,7 @@ const guidancefootnote = (p) => {
     }
 
     $(`${GUIDANCE} div[name="page${p}"] div[name="pnum"]`).html(pages);
+*/
 }
 /**
  * @function jetelinaPanelPositionController
@@ -2680,7 +2738,14 @@ const changeChatGirlImage = (imgtype) => {
     let concernimg = "jetelina/img/jetelina-concern.png";
 
     if (imgtype == "concern") {
-        imgtag.show();
+        /**
+         * Attention:
+         *      2026/9/2 must review near days.
+         *      with api stats graph style.
+         *      till then, keep hide the chat girl.
+         */
+
+//        imgtag.show();
     } else if (imgtype == "chat") {
         imgtag.hide();
     }
@@ -2710,3 +2775,94 @@ const findItemnameFromlist = (tag, name) => {
 
     return ret;
 }
+/**
+ * @function postAjax2AI
+ * @param {string} url execute url
+ * @param {object} data json style object 
+ * 
+ * send chat words to AI
+ */
+const postAjax2AI = async (url, data) => {
+    if (0 < url.length || url != undefined) {
+        if (!url.startsWith("/")) url = "/" + url;
+
+        await $.ajax({
+            url: url,
+            type: "post",
+            contentType: 'application/json',
+            data: data,
+            dataType: "json",
+            xhr: function () {
+                ret = $.ajaxSettings.xhr();
+                inprogress = true;// in progress. for priventing accept a new command.
+                typingControll(chooseMsg('inprogress-msg', "", ""));
+                return ret;
+            }
+        }).done(function (result, textStatus, jqXHR) {
+            let m = "";
+            if (checkResult(result)) {
+                retAi.action = result.action;
+                m = chooseMsg("success-msg", "", "")
+            } else {
+                cmdCandidates = [];
+                m = chooseMsg("fail-msg", "", "");
+            }
+
+            typingControll(m, '', '');
+        }).fail(function (result) {
+            checkResult(result);
+            cmdCandidates = [];
+            console.error("postAjax2AI() fail: ", url);
+            typingControll(chooseMsg("fail-msg", "", ""));
+        }).always(function () {
+            // release it for allowing to input new command in the chatbox 
+            inprogress = false;
+        });
+    } else {
+        console.error("postAjax2AI() ajax url is not defined");
+        typingControll(chooseMsg("unknown-msg", "", ""));
+    }
+}
+/**
+ * @function gripTableOrApiName
+ * @param {string} st user input string
+ * 
+ * pick up table name or api name, if there is in 'st'
+ */
+const gripTableOrApiName = (st) =>{
+    let tablelist = [];
+    let apilist = [];
+    let findflg = false;
+    let tags = [TABLECONTAINER,APICONTAINER];
+
+    let p = st.replaceAll(","," ").split(" ");
+    for(let i in p){
+        if(0<p[i].length){
+            for(let ii=0;ii<2; ii++){
+                findflg = findItemnameFromlist(tags[ii], p[i]);
+                if(findflg){
+                    if( ii== 0 ){ 
+                        tablelist.push(p[i]);
+                    }else{
+                        apilist.push(p[i]);
+                    }
+                }
+            }
+        }
+    }
+
+    if(0<tablelist.length){
+        retAi.tablelist = tablelist;
+    }
+
+    if(0<apilist.length){
+        retAi.apilist = apilist;
+    }
+}
+
+/**
+ * close something box by clicking each 'x' button
+ */
+$(".smth-msg-panel-close-btn").on('click',function(){
+  showSomethingMsgPanel(false);
+})

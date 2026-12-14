@@ -19,16 +19,20 @@ const accountManager = (s) =>{
         Tips:
             'whatJetelinaTold' is contained Jetelina's message.
             by comparing this and expected scenario message, may could take an correct action. :)
+
+            v3.1
+              the post action for registering a new user is executed in a little bit strict conditions.
     */
     if((inScenarioChk(s,'user-manage-add-cmd') ||(presentaction.um == 'user-add')) && loginuser.roll == "admin" ){
         // add new user/account
-        if(presentaction.um == null){
-            presentaction.um = 'user-add';
+        if(presentaction.cmd == "account-manage" && presentaction.um == "user-add"){
+                let data = `{"username":"${retAi.originalUt}"}`;
+                postAjaxData(scenario["function-post-url"][7],data);
         }
 
-        if(-1<$.inArray(whatJetelinaTold, scenario['user-manage-username-msg'])){
-                let data = `{"username":"${s}"}`;
-                postAjaxData(scenario["function-post-url"][7],data);
+        // add new user/account
+        if(presentaction.um == null){
+            presentaction.um = 'user-add';
         }
 
         ret = chooseMsg('user-manage-username-msg',"","");

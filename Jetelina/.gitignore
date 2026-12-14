@@ -26,12 +26,8 @@ Vagrantfile
 *~
 *.sass-cache
 *.log.*
-JetelinaTableApiRelation
-JetelinaSqlList
-JetelinaJvmnizedJsApiList
 JetelinaTableApiRelation*
 JetelinaSqlList*
-JetelinaJvmnizedJsApiList*
 *.out
 
 # OS or Editor folders
@@ -53,3 +49,10 @@ node_modules/
 
 # Database
 db/*.sqlite
+
+
+data/models/*.onnx
+data/logs/*
+!data/logs/.gitkeep
+Jetelina/data/models/*.onnx
+Jetelina/data/logs/*

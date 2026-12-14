@@ -1096,7 +1096,7 @@ const dropThisTable = (tables) => {
       if (m == null || m == "") {
         m = chooseMsg('fail-msg', '', '');
       } else if (m.indexOf("wrong pass phrase")) {
-        login.sw = null;
+        loginuser.sw = null;
       }
     }
 
@@ -1260,7 +1260,7 @@ const functionPanelFunctions = (ut) => {
         this duplicated commands.
         it is not good as 'if{}else if{}else....', here shoud be 'if{} if{}...'
     */
-    if (inScenarioChk(ut, 'common-cancel-cmd') || inScenarioChk(ut, 'func-selecteditem-cancel-cmd')) {
+    if (inScenarioChk(ut, 'common-cancel-cmd') || inScenarioChk(ut, 'func-selecteditem-cancel-cmd') || inScenarioChk(ut,'func-selecteditem-all-cancel-cmd')) {
       cmd = 'cancel';
       preferent.cmd = "";
       cmdCandidates.push("cancel");
@@ -1269,6 +1269,13 @@ const functionPanelFunctions = (ut) => {
     if (cmd == "" && inScenarioChk(ut, 'func-cleanup-cmd')) {
       cmd = 'cleanup';
       cmdCandidates.push("clean up");
+    }
+
+    /*
+     * execute development test here
+    */
+    if (cmd == "" && inScenarioChk(ut, 'dev-test-db-command')){
+      getAjaxData(scenario['function-dev-test-url'][0]);
     }
 
     if (cmd == "" && $(UPFILE).val() != "" && inScenarioChk(ut, 'func-fileupload-cmd')) {
@@ -1315,7 +1322,8 @@ const functionPanelFunctions = (ut) => {
         }
 
         preferent.cmd = cmd;
-        cmdCandidates.push("drop table");
+//        cmdCandidates.push("drop table");
+        cmdCandidates.push(cmd);
       } else {
         m = chooseMsg('no-authority-js-msg', '', '');
       }
@@ -1374,7 +1382,8 @@ const functionPanelFunctions = (ut) => {
         let san = selectedapino.text();
         let sanArr = san.split("js");
 
-        if (ut.indexOf(san) != -1 || ut.indexOf(sanArr[1]) != -1 || !isSelectedItem()) {
+//        if (ut.indexOf(san) != -1 || ut.indexOf(sanArr[1]) != -1 || !isSelectedItem()) {
+        if (retAi.originalUt.indexOf(san) != -1 || retAi.originalUt.indexOf(sanArr[1]) != -1 || !isSelectedItem()) {
           /*
             Tips:
               html() is used in pref..original_apiin_str to fetch the origin,
@@ -1401,7 +1410,8 @@ const functionPanelFunctions = (ut) => {
     if (cmd.length == 0) {
       cmd = getPreferentPropertie('cmd');
       if (cmd.length == 0) {
-        cmd = ut;
+//        cmd = ut;
+        cmd = retAi.originalUt;
       }
     }
 
@@ -1441,7 +1451,8 @@ const functionPanelFunctions = (ut) => {
   */
   if (1 < cmdCandidates.length) {
     if (preferent.ut == null || preferent.ut == "") {
-      preferent.ut = ut;
+//      preferent.ut = ut;
+      preferent.ut = retAi.originalUt;
     }
 
     cmd = "";
@@ -1459,7 +1470,8 @@ const functionPanelFunctions = (ut) => {
   if (0 < cmd.length) {
     cmdCandidates = [];
     if (preferent.ut != null && 0 < preferent.ut.length) {
-      ut = preferent.ut;
+//      ut = preferent.ut;
+      retAi.originalUt = preferent.ut;
       preferent.ut = "";
     }
 
@@ -1467,7 +1479,7 @@ const functionPanelFunctions = (ut) => {
       let p = `{${preferent.apitestparams[preferent.apiparams_count]}}`;
       let inp = $(`${COLUMNSPANEL} [name='apiin']`).html();
       let reps = "";
-      let chatin = original_chatbox_input_text;
+      let chatin = retAi.originalUt;
       let jform = true;
 
       if (loginuser.dbtype == "mongodb") {
@@ -1479,7 +1491,12 @@ const functionPanelFunctions = (ut) => {
           preferent.jsonokflg = false;
         }
 
-        if ($.inArray(ut, scenario["func-api-test-cmd"]) == -1) {
+//        if ($.inArray(ut, scenario["func-api-test-cmd"]) == -1) {
+        /**
+         * Attention:
+         *    simply expecting retAi.ori.. = bang/thud/boom/honk here
+         */
+        if ($.inArray(retAi.originalUt, scenario["func-api-test-cmd"]) == -1) {
           if (p == `{${mongodb_api_ji_json_str}}` && !preferent.jsonokflg) {
             if (!jsonFromCheck(chatin)) {
               // bad json form
@@ -1570,8 +1587,12 @@ const functionPanelFunctions = (ut) => {
       break;
     case SELECTITEM:
       let findflg = false;
-      let t = ut.replaceAll(",", " ").split(' ').filter(Boolean);
-
+//      let t = ut.replaceAll(",", " ").split(' ').filter(Boolean);
+      let t = retAi.originalUt.replaceAll(",", " ").split(' ').filter(Boolean);
+//      console.log("SELECT retAi.originalUt: ", retAi.originalUt);
+//      gripTableOrApiName(retAi.originalUt);
+//      console.log("SELECT apilist:", retAi.apilist);
+//      console.log("SELECT tablelist: ", retAi.tablelist);
       // for opening table 
       $(CONTAINERNEWAPINO).remove();
       /*
@@ -1730,7 +1751,8 @@ const functionPanelFunctions = (ut) => {
           Attention:
             only 'js*' api can be deleted.
         */
-        let utarray = ut.replaceAll(",", " ").split(' ').filter(Boolean);
+//        let utarray = ut.replaceAll(",", " ").split(' ').filter(Boolean);
+        let utarray = retAi.originalUt.replaceAll(",", " ").split(' ').filter(Boolean);
         for (let n = 0; n < utarray.length; n++) {
           $(`${TABLECONTAINER} span`).each(function (i, v) {
             if (v.textContent == utarray[n]) {
@@ -1783,7 +1805,10 @@ const functionPanelFunctions = (ut) => {
       }
 
       if (0 < selectedItemsArr.length) {
-        if (ut == cmd) {
+        let t = retAi.originalUt.replaceAll(",", " ").split(' ').filter(Boolean);
+
+//        if (ut == cmd) {
+        if ($.inArray(cmd,t) != -1){
           // the first calling            
           if (containsMultiTables()) {
             // 'where sentence' is demanded if there were multi tables
@@ -1870,8 +1895,10 @@ const functionPanelFunctions = (ut) => {
         rejectCancelableCmdList(FILESELECTOROPEN);
         m = chooseMsg("cancel-msg", "", "");
       } else if (inCancelableCmdList([SELECTITEM])) {
-        let t = ut.replaceAll(",", " ").split(' ').filter(Boolean);
+//        let t = ut.replaceAll(",", " ").split(' ').filter(Boolean);
+//        let t = retAi.originalUt.replaceAll(",", " ").split(' ').filter(Boolean);
         // cancel selected columns
+//        if (inScenarioChk(ut, "func-selecteditem-all-cancel-cmd") || inScenarioChk(ut,"common-cancel-cmd")) {
         if (inScenarioChk(ut, "func-selecteditem-all-cancel-cmd")) {
           // cancel all items
           $(`${CONTAINERPANEL} span`).filter(".selectedItem").each(function (i, v) {
@@ -1888,6 +1915,7 @@ const functionPanelFunctions = (ut) => {
           m = chooseMsg('cancel-msg', "", "");
         } else {
           // cancel each item
+          let t = retAi.originalUt.replaceAll(",", " ").split(' ').filter(Boolean);
           for (cw in t) {
             $(`${CONTAINERPANEL} span`).filter(".selectedItem").each(function (i, v) {
               if (v.textContent.indexOf(t[cw]) != -1) {
@@ -1932,7 +1960,8 @@ const functionPanelFunctions = (ut) => {
         cancelableCmdList = [];
       }
 
-      presentaction.cmd = null;
+      if(presentaction.cmd != null) presentaction.cmd = null;
+      if(presentaction.um != null) presentaction.um = null;
 
       break;
     case 'cleanup': //clean up the panels
@@ -2100,7 +2129,8 @@ const functionPanelFunctions = (ut) => {
         cancelableCmdList.push(TABLEMIGRATIONCANCELLATION);
       }
 */
-      if (inScenarioChk(ut, 'confirmation-sentences-cmd')) {
+//      if (inScenarioChk(ut, 'confirmation-sentences-cmd')) {
+      if (inScenarioChk(retAi.originalUt, 'confirmation-sentences-cmd')) {
         /*
           Tips:
             get 'pass phrase' confirmation here.
@@ -2146,7 +2176,8 @@ const functionPanelFunctions = (ut) => {
             must be opened MIGRATIONTABLELIST panel, because to prevent double migration execution on jetelina table.
             of cause the safety lock is done in *.jl program, but wanna do forward check here.
         */
-        let utarray = ut.replaceAll(",", " ").split(' ').filter(Boolean);
+//        let utarray = ut.replaceAll(",", " ").split(' ').filter(Boolean);
+        let utarray = retAi.originalUt.replaceAll(",", " ").split(' ').filter(Boolean);
         if(cmd == TABLEMIGRATION){
           cancelableCmdList.push(TABLEMIGRATION);
           for (let n = 0; n < utarray.length; n++) {
@@ -2249,7 +2280,7 @@ const showGenelicPanel = (b) => {
       */
       $(GENELICPANELTEXT).text("Sub Query:");
 
-      if ($.trim($(GENELICPANELINPUT).val()) < 6) {
+      if ($.trim($(GENELICPANELINPUT).val()).length < 6) {
         $(GENELICPANELINPUT).val("where ");
       }
 
@@ -2309,8 +2340,8 @@ const deleteThisApi = (apis) => {
       m = result["message from Jetelina"];
       if (m == null || m == "") {
         m = chooseMsg('fail-msg', '', '');
-      } else if (m.indexOf("wrong pass phrase")) {
-        login.sw = null;
+      } else if (m.indexOf("wrong pass phrase") != -1) {
+        loginuser.sw = null;
       }
     }
 
@@ -2339,15 +2370,18 @@ const whichCommandsInOrders = (s) => {
         case 'cancel': c = "cancel"; break;
         case "clean up": c = "cleanup"; break;
         case "file upload": c = "fileupload"; break;
-        case "show table list", "show api list": c = TABLEAPILISTOPEN; break;
+        case "show table list": case "show api list": c = TABLEAPILISTOPEN; break;
         case "file open": c = FILESELECTOROPEN; break;
         case "open or close table/api": case "select columns": case "select columns all": c = SELECTITEM; break;
-        case "open sub query panel": c = subquery; break;
-        case "drop table": case "delete api": c = TABLEAPIDELETE; break;
+        case "open sub query panel": c = "subquery"; break;
+        case "drop table": case "delete api": case "TABLEAPIDELETE": c = TABLEAPIDELETE; break;
         case "post": c = "post"; break;
         case "preapitest": c = "preapitest"; break;
         case "apitest": c = "apitest"; break;
         case "switchdb": c = "switchdb"; break;
+        case TABLEMIGRATION: c = TABLEMIGRATION; break;
+        case TABLEMIGRATIONCANCELLATION: c = TABLEMIGRATIONCANCELLATION; break;
+        case "recreateapi": c = "recreateapi"; break;
         default:
           break;
       }

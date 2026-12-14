@@ -1,0 +1,5 @@
+{"Jetelina":[{"type":"[deprecated api]","apino":"js8","mean":0.5346182,"sigma":1.0,"database":"postgresql"}],"date":"2026-09-02","result":true}
+{"Jetelina":[{"type":"[deprecated api]","apino":"js16","mean":0.4074570256666667,"sigma":1.0,"database":"postgresql"}],"date":"2026-09-07","result":true}
+{"Jetelina":[{"type":"[deprecated api]","apino":"js16","mean":1.294836,"sigma":1.0,"database":"postgresql"}],"date":"2026-09-14","result":true}
+{"Jetelina":[{"type":"[deprecated api]","apino":"js16","mean":0.89251506,"sigma":1.0,"database":"postgresql"}],"date":"2026-09-26","result":true}
+{"Jetelina":[{"type":"[deprecated api]","apino":"js16","mean":0.49478622000000005,"sigma":1.0,"database":"postgresql"}],"date":"2026-11-17","result":true}

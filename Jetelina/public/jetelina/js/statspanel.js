@@ -35,6 +35,11 @@ const APISPEEDPANEL = $(APISPEEDPANELTAGID);
 const APIACCESSNUMBERSCOMMAND = "apiaccessnumbers";
 const DBACCESSNUMBERSCOMMAND = "dbaccessnumbers";
 const APIEXECUTIONSPEEDCOMMAND = "apiexecutionspeed";
+
+let isApiAccessList = false;    // there is the api access list data or not
+let isDbPiechart = false;       // there is the database access piechart data or not
+let isApiSpeedLineChart = false;// there is the api speed line graph data or not
+
 /*
     Tips:
         the real sql execution performance data is stored in this parameter temporarily.
@@ -64,6 +69,7 @@ const openStatsPanel = (s, b, type) => {
                 getAjaxData(dataurls[5]);
             }
         } else if (type == APIEXECUTIONSPEEDCOMMAND) {
+            s = retAi.originalUt;
             let p = s.split(" ");
             if (0 < p.length) {
                 let apino = "";
@@ -84,6 +90,7 @@ const openStatsPanel = (s, b, type) => {
     } else {
         hideApiAccessNumbersList();
         $(PIECHARTPANEL).hide();
+        $(LINECHARTPANEL).hide();
     }
 }
 /**
@@ -189,7 +196,7 @@ const statsPanelFunctions = (ut) => {
             graphp = LINECHARTPANEL;
         } else if (inScenarioChk(ut, 'stats-check-suggestion-cmd')) {
             // confirm the suggestion file existing
-            getAjaxData(scenario["analyzed-data-collect-url"][7]);
+//            getAjaxData(scenario["analyzed-data-collect-url"][7]);
         }else if(inScenarioChk(ut,'stats-hide-jetelina-concern-img-cmd')){
             if(isVisibleSomethingMsgPanel()){
                 showSomethingMsgPanel(false);
@@ -394,17 +401,21 @@ const setGraphData = (o, type) => {
  * show api access number data in DataTable 
  */
 const showApiAccessNumbersList = () => {
+    if(!isApiAccessList){
+        let tableoptions = {
+            "paging": true,
+            "info": false,
+            "searching": true,
+            "order": [1, 'desc'],
+            "pagingType": "simple",
+            "data": preferent.apiaccesslistdata
+        }
 
-    let tableoptions = {
-        "paging": true,
-        "info": false,
-        "searching": true,
-        "order": [1, 'desc'],
-        "pagingType": "simple",
-        "data": preferent.apiaccesslistdata
+        $(APIACCESSNUMBERSLIST).DataTable(tableoptions);
+        isApiAccessList = true;
+    }else{
+        $(APIACCESSNUMBERS).show();
     }
-
-    $(APIACCESSNUMBERSLIST).DataTable(tableoptions);
 }
 /**
  * @function hideApiAccessNumbersList
@@ -413,7 +424,7 @@ const showApiAccessNumbersList = () => {
  */
 const hideApiAccessNumbersList = () => {
     $(APIACCESSNUMBERS).hide();
-    $(APIACCESSNUMBERSLIST).DataTable().destroy();
+//   $(APIACCESSNUMBERSLIST).DataTable().destroy();
 }
 /**
  * @function apiAccessNumbersListController
@@ -499,6 +510,7 @@ const viewPlotlyChart = (basedata, type) => {
                 but should call purgePlotlygraph('db') alike 'as', if the time has come. 
         */
         Plotly.react('piechart_graph', data, layout);
+        isDbPiechart = true;
     } else if (type == "as") {
         let smean = {
             type: 'scatter',
@@ -566,6 +578,7 @@ const viewPlotlyChart = (basedata, type) => {
 
         purgePlotlygraph('as');
         Plotly.react('apispeed_graph', data, layout);
+        isApiSpeedLineChart = true;
     } else {
         /*
         let real_data =

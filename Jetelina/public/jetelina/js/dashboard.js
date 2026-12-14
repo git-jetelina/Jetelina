@@ -87,14 +87,14 @@ const focusonJetelinaPanel = () => {
 /**
  * chatting with Jetelina
  */
-$(document).on("keydown", JETELINACHATBOX, function (e) {
+$(document).on("keydown", JETELINACHATBOX, async function (e) {
   if (e.keyCode == 13) {
     if (timerId != null) {
       clearInterval(timerId);
     }
 
     if (!inprogress) {
-      chatKeyDown();
+      await chatKeyDown();
     } else {
       // refuse any commands so that something ajax() inprogress
       typingControll(chooseMsg('refuse-command-msg', "", ""));
