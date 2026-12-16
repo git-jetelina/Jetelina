@@ -4,11 +4,17 @@ module: JRouter
 Author: Ono keiji
 
 Description:
-    Define route URLs and HTTP request/response middleware for Jetelina v4.5.0
-    using HTTP.jl and JSON3.jl, replacing Genie.Router.
+	define route urls and HTTP request/response middleware for Jetelina
 
 functions
-    register_routes!()  register all GET, POST, and static asset routes to ROUTER
+	_extract_sid(req)          extract session ID from Cookie header
+	_mime_type(filepath)       determine Content-Type from file extension
+	_serve_static(relpath)     serve static files under public/
+	_format_response(res, sid) format HTTP.Response with JSON and Set-Cookie
+	_wrap_get(handler)         wrap GET controller with session binding
+	_wrap_post(handler)        wrap POST controller with JSON parsing and session binding
+	_wrap_multipart(handler)   wrap multipart/form-data POST endpoint
+	register_routes!()         register all route URLs to ROUTER
 """
 module JRouter
 

@@ -23,7 +23,7 @@ export up
 ===#
 include("engine/JFiles.jl")
 include("engine/JMessage.jl")
-include("engine/InitConfigManager.jl")
+include("engine/JSession.jl")
 include("engine/ConfigManager.jl")
 include("engine/JLog.jl")
 include("engine/LogFileRotator.jl")
@@ -59,7 +59,6 @@ include("engine/db_adapters/mongo/MonDBController.jl")
   3. Core Engine Layer: SQL analysis, DB execution, E5 inference, and timers
 ===#
 include("engine/SQLAnalyzer.jl")
-include("engine/InitApiSqlListManager.jl")
 include("engine/ApiSqlListManager.jl")
 include("engine/ApiAccessCounter.jl")
 include("engine/DBDataController.jl")
@@ -70,7 +69,6 @@ include("engine/JTimer.jl")
 #===
   4. Web & Server Layer: HTTP.jl router, session management, and controllers
 ===#
-include("server/session.jl")
 include("server/controllers/FileUploadController.jl")
 include("server/controllers/GetDataController.jl")
 include("server/controllers/PostDataController.jl")
