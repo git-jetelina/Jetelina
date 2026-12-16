@@ -72,7 +72,7 @@ include("engine/JTimer.jl")
 include("server/controllers/FileUploadController.jl")
 include("server/controllers/GetDataController.jl")
 include("server/controllers/PostDataController.jl")
-include("server/router.jl")
+include("server/JRouter.jl")
 
 """
 function up(; host::String = "0.0.0.0", port::Int = 8000)
