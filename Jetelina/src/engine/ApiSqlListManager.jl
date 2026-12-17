@@ -26,11 +26,15 @@ module ApiSqlListManager
 
 using DataFrames, CSV
 using Jetelina.JFiles, Jetelina.JMessage, Jetelina.JLog
-import Jetelina.InitConfigManager.ConfigManager as j_config
+import Jetelina.ConfigManager as j_config
 
 JMessage.showModuleInCompiling(@__MODULE__)
 
 export Df_JetelinaSqlList, readSqlList2DataFrame, writeTolist, updateApiList, deleteTableFromlist, sqlDuplicationCheck, jsjvmatching2DataFrame, Df_JsJvList
+
+const sqlFile = JFiles.getFileNameFromDictionaryPath(j_config.JC["sqllistfile"])
+const tableapiFile = JFiles.getFileNameFromDictionaryPath(j_config.JC["tableapifile"])
+const jsjvFile = JFiles.getFileNameFromDictionaryPath(j_config.JC["jsjvmatchingfile"])
 
 """
 function __init__()
@@ -120,7 +124,6 @@ function readSqlList2DataFrame()
 
 """
 function readSqlList2DataFrame()
-    sqlFile = JFiles.getFileNameFromConfigPath(j_config.JC["sqllistfile"])
     if isfile(sqlFile)
         df = CSV.read(sqlFile, DataFrame)
         if j_config.JC["debug"]
@@ -155,28 +158,14 @@ function writeTolist(sql::String, subquery::String, tablename_arr::Vector{String
 """
 function writeTolist(sql::String, subquery::String, tablename_arr::Vector{String}, db::String)
     sql = strip(sql)
-    sqlFile = JFiles.getFileNameFromConfigPath(j_config.JC["sqllistfile"])
-    tableapiFile = JFiles.getFileNameFromConfigPath(j_config.JC["tableapifile"])
-
     suffix = string()
 
     #===
-    			Tips:
-    				insert/update/select are for RDBMS
-    				set/get are for Redis
-    		===#
+    	Tips:
+    		insert/update/select are for RDBMS
+    		set/get are for Redis
+	===#
     if db == "postgresql" || db == "mysql"
-        #===
-        if startswith(sql, "insert") || (startswith(sql, "set") && (sql == "set::"))
-            suffix = "ji"
-        elseif startswith(sql, "update") && contains(sql, "jetelina_delete_flg=1")
-            suffix = "jd"
-        elseif startswith(sql, "update") || (startswith(sql, "set") && (sql != "set::"))
-            suffix = "ju"
-        elseif startswith(sql, "select") || startswith(sql, "get")
-            suffix = "js"
-        end
-        ===#
         if startswith(sql, "insert")
             suffix = "ji"
         elseif startswith(sql, "update") && contains(sql, "jetelina_delete_flg=1")
@@ -228,7 +217,6 @@ function writeTolist(sql::String, subquery::String, tablename_arr::Vector{String
                 println(f, string(j_config.JC["file_column_apino"], ',', j_config.JC["file_column_sql"], ',', j_config.JC["file_column_subquery"]), ',', j_config.JC["file_column_db"])
             end
 
-            #            CSV.write(f, Tables.table([sqlsentence]); append=true)
             println(f, sqlsentence)
         end
     catch err
@@ -277,7 +265,6 @@ function updateApiList(apino::Vector, sql::Vector)
 """
 function updateApiList(apino::Vector, sql::Vector)
     sql = strip.(sql)
-    sqlFile = JFiles.getFileNameFromConfigPath(j_config.JC["sqllistfile"])
     sqlTmpFile = string(sqlFile, ".tmp")
     replacedapino::Vector = []
 
@@ -331,8 +318,6 @@ function deleteTableFromlist(tablename::Vector)
 - return: boolean: true -> all done ,  false -> something failed
 """
 function deleteTableFromlist(tablename::Vector)
-    sqlFile = JFiles.getFileNameFromConfigPath(j_config.JC["sqllistfile"])
-    tableapiFile = JFiles.getFileNameFromConfigPath(j_config.JC["tableapifile"])
     sqlTmpFile = string(sqlFile, ".tmp")
     tableapiTmpFile = string(tableapiFile, ",tmp")
 
@@ -450,8 +435,7 @@ function deleteApiFromList(apis::Vector)
         end
     end
 
-    apiFile = JFiles.getFileNameFromConfigPath(j_config.JC["sqllistfile"])
-    tableapiFile = JFiles.getFileNameFromConfigPath(j_config.JC["tableapifile"])
+    apiFile = sqlFile
     apiFile_tmp = string(apiFile, ".tmp")
     tableapiTmpFile = string(tableapiFile, ",tmp")
 
@@ -526,7 +510,6 @@ function getRelatedList(searchKey::String, target::String)
 - return: Vector: the result of finding, in case 'api' is single data, in case 'talbe' has possibility multi data
 """
 function getRelatedList(searchKey::String, target::String)
-    tableapiFile = JFiles.getFileNameFromConfigPath(j_config.JC["tableapifile"])
     ret = []
 
     try
@@ -627,7 +610,7 @@ function jsjvmatching2DataFrame()
 """
 function jsjvmatching2DataFrame()
     global Df_JsJvList = DataFrame(js="",jv="")
-    jsjvFile = JFiles.getFileNameFromConfigPath(j_config.JC["jsjvmatchingfile"])
+    
     if isfile(jsjvFile)
         df = CSV.read(jsjvFile, DataFrame)
         if j_config.JC["debug"]
@@ -653,7 +636,6 @@ function writeToMatchinglist(apino::String)
 - return: Boolean: true -> suceeded false -> failed
 """
 function writeToMatchinglist(apino::String)
-    jsjvFile = JFiles.getFileNameFromConfigPath(j_config.JC["jsjvmatchingfile"])
     ivmapino::String = replace(apino, "js" => "jv")
 
     # write the sql to the file
@@ -702,8 +684,7 @@ function deleteJvApiFromMatchingList(apis::Vector)
             return false
         end
     end
-
-    jsjvFile = JFiles.getFileNameFromConfigPath(j_config.JC["jsjvmatchingfile"])
+    
     jsjvFile_tmp = string(jsjvFile, ".tmp")
 
     # take the backup file

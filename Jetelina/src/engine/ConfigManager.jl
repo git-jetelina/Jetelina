@@ -133,10 +133,10 @@ function createScenario()
 # Arguments
 """
 function createScenario()
-	basefile = getFileNameFromConfigPath("base.jdic")
+	basefile = getFileNameFromModelPath("base.jdic")
 	scenariofile = getJsFileNameFromPublicPath("scenario.js")
 	scenariofile_tmp = getJsFileNameFromPublicPath("scenario.js.tmp")
-	commandlistfile = getFileNameFromConfigPath("commands")
+	commandlistfile = getFileNameFromDictionaryPath("commands")
 	jdicmark::String = "@jdic"
 
 	try

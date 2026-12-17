@@ -17,7 +17,7 @@ module JLog
 
 using Logging, Dates
 using Jetelina.JFiles, Jetelina.JMessage, Jetelina.JSession
-import Jetelina.InitConfigManager.ConfigManager as j_config
+import Jetelina.ConfigManager as j_config
 
 JMessage.showModuleInCompiling(@__MODULE__)
 

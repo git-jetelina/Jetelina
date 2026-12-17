@@ -4,16 +4,28 @@ module: JTimer
 Author: Ono keiji
 
 Description:
-        This module is a tricky program.
-        Because Genie does not exectute __init__() as far as not execute include().
-        We wanna kick __init__() to start some timer programs.
-        The 'TimerExecuter.jl' is for that, thus this JTimer only does include it.
+	Initialize and start background timer tasks (log file rotation and API access counter)
+	when the Jetelina module is loaded.
+
+functions
+	__init__()  initialize and start LogFileRotator and ApiAccessCounter
 """
 module JTimer
 
-using Jetelina.JMessage
+using Jetelina.JMessage, Jetelina.LogFileRotator, Jetelina.ApiAccessCounter
 
 JMessage.showModuleInCompiling(@__MODULE__)
 
-include("TimerExecuter.jl")
+"""
+function __init__()
+
+	auto start timer processes when the server starting
+"""
+function __init__()
+	@info "=== JTimer init ==="
+	LogFileRotator.main()
+	ApiAccessCounter.main()
 end
+
+end # module JTimer
+

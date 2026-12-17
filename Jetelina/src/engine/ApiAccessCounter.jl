@@ -16,9 +16,8 @@ functions
 module ApiAccessCounter
 
 using JSON, LibPQ, Tables, CSV, DataFrames, StatsBase, DelimitedFiles, Dates
-using Genie, Genie.Renderer, Genie.Renderer.Json
 using Jetelina.JLog, Jetelina.JFiles, Jetelina.JMessage
-import Jetelina.InitConfigManager.ConfigManager as j_config
+import Jetelina.ConfigManager as j_config
 
 JMessage.showModuleInCompiling(@__MODULE__)
 
@@ -172,7 +171,7 @@ function createApiSpeedFile(df::DataFrame)
 - `df::DataFrame`: target dataframe data
 """
 function createApiSpeedFile(df::DataFrame)
-    apfs::String = joinpath(@__DIR__, JFiles.getFileNameFromLogPath(j_config.JC["apiperformancedatapath"]))
+    apfs::String = JFiles.getFileNameFromLogPath(j_config.JC["apiperformancedatapath"])
     date::Date = Dates.today()
     stdoutdata::Array = []
 
@@ -300,7 +299,7 @@ function createApiSpeedFile(df::DataFrame)
     end
 
     if 0<nrow(suggestion_df)
-        sugfname::String = joinpath(@__DIR__, JFiles.getFileNameFromLogPath(j_config.JC["improvesuggestionfile"]))
+        sugfname::String = JFiles.getFileNameFromLogPath(j_config.JC["improvesuggestionfile"])
         open(sugfname,"a+") do ff
             println(ff, JSON.json(Dict("result" => true, "date" => date, "Jetelina" => copy.(eachrow(suggestion_df)))))
         end

@@ -15,19 +15,18 @@ functions
 """
 module JAiE5ChatController
 
-using Genie.Renderer.Json, Genie.Requests
 using ONNXRunTime, CSV, DataFrames, LinearAlgebra, HuggingFaceTokenizers 
 using Jetelina.JFiles, Jetelina.JMessage, Jetelina.JLog, Jetelina.JSession
-import Jetelina.InitConfigManager.ConfigManager as j_config
+import Jetelina.ConfigManager as j_config
 
 JMessage.showModuleInCompiling(@__MODULE__)
 
 export getAiChatCommand
 
 
-const MODEL_PATH = getFileNameFromConfigPath(j_config.JC["onnxfile"])
+const MODEL_PATH = getFileNameFromModelPath(j_config.JC["onnxfile"])
 const PREFIX = j_config.JC["onnxprefix"]
-const CSV_PATH = getFileNameFromConfigPath(j_config.JC["chatcommandlist"])
+const CSV_PATH = getFileNameFromDictionaryPath(j_config.JC["chatcommandlist"])
 
 struct CommandEngine
     model::ONNXRunTime.InferenceSession

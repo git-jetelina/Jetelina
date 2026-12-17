@@ -14,7 +14,7 @@ module LogFileRotator
 
 using Dates
 using Jetelina.JMessage, Jetelina.JFiles, Jetelina.JLog, Jetelina.ApiAccessCounter 
-import Jetelina.InitConfigManager.ConfigManager as j_config
+import Jetelina.ConfigManager as j_config
 
 JMessage.showModuleInCompiling(@__MODULE__)
 
