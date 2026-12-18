@@ -37,28 +37,17 @@
 		mig_execute_migration(tableName::Vector, stichwort::String) execute db migration
 		mig_revert_migration(tableName::Vector, stichwort::String) cancellation the migrated table to the origin
 """
-
 module DBDataController
 
-using DataFrames, Genie, Genie.Renderer, Genie.Renderer.Json
-using Jetelina.InitApiSqlListManager.ApiSqlListManager, Jetelina.JMessage, Jetelina.JLog, Jetelina.JSession
-import Jetelina.InitConfigManager.ConfigManager as j_config
+using DataFrames
+using Jetelina.ApiSqlListManager, Jetelina.JMessage, Jetelina.JLog, Jetelina.JSession
+using Jetelina.PgDBController, Jetelina.PgSQLSentenceManager
+using Jetelina.MyDBController, Jetelina.MySQLSentenceManager
+using Jetelina.RsDBController, Jetelina.RsSQLSentenceManager
+using Jetelina.MonDBController, Jetelina.MonSQLSentenceManager
+import Jetelina.ConfigManager as j_config
 
 JMessage.showModuleInCompiling(@__MODULE__)
-
-#===
-	Note: 
-		wanna these include() in init(), but not all DBData.. are been included(), thus sometimes 'not found method ..' happen.
-		guess should have a procedure alike JTimer.jl, I mean should include these in a dummy file to kick init(). :P  2024/2/10
-===#
-include("libs/postgres/PgDBController.jl")
-include("libs/postgres/PgSQLSentenceManager.jl")
-include("libs/mysql/MyDBController.jl")
-include("libs/mysql/MySQLSentenceManager.jl")
-include("libs/redis/RsDBController.jl")
-include("libs/redis/RsSQLSentenceManager.jl")
-include("libs/mongo/MonDBController.jl")
-include("libs/mongo/MonSQLSentenceManager.jl")
 
 export init_Jetelina_table, createJetelinaDatabaseinMysql,
 	dataInsertFromCSV, getTableList, getSequenceNumber, dropTable, getColumns, doSelect,
@@ -247,7 +236,7 @@ function dropTable(tableName::Vector, stichwort::String)
 		return ret[2]
 	else
 		jmsg = "Hum, wrong pass phrase, was it? type 'cancel' then try it again."
-		return json(Dict("result" => false, "errmsg" => jmsg))
+		return Dict("result" => false, "errmsg" => jmsg)
 	end
 
 end
@@ -592,10 +581,6 @@ function createApiSelectSentence(json_d::Dict, mode::String)
 		===#
 		ret = pgret[2]
 
-		if mode != "pre"
-			ret = json(ret)
-		end
-
 	elseif j_config.JC["dbtype"] == "mysql"
 		# Case in MySQL
 		ret = MySQLSentenceManager.createApiSelectSentence(json_d, mode)
@@ -777,7 +762,7 @@ function mig_execute_migration(tableName::Vector, stichwort::String)
 		return ret[2]
 	else
 		jmsg = "Hum, wrong pass phrase, was it? type 'cancel' then try it again."
-		return json(Dict("result" => false, "errmsg" => jmsg))
+		return Dict("result" => false, "errmsg" => jmsg)
 	end
 end
 """
@@ -824,7 +809,7 @@ function mig_revert_migration(tableName::Vector, stichwort::String)
 		return ret[2]
 	else
 		jmsg = "Hum, wrong pass phrase, was it? type 'cancel' then try it again."
-		return json(Dict("result" => false, "errmsg" => jmsg))
+		return Dict("result" => false, "errmsg" => jmsg)
 	end
 end
 

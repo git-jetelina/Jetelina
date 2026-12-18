@@ -21,25 +21,13 @@ functions
 module SQLAnalyzer
 
 using JSON, LibPQ, Tables, CSV, DataFrames, StatsBase, DelimitedFiles, Dates
-using Genie, Genie.Renderer, Genie.Renderer.Json
-using Jetelina.JLog, Jetelina.JFiles, Jetelina.JMessage
-import Jetelina.InitConfigManager.ConfigManager as j_config
+using Jetelina.JLog, Jetelina.JFiles, Jetelina.JMessage, Jetelina.DBDataController
+using Jetelina.PgDBController, Jetelina.PgTestDBController, Jetelina.PgDataTypeList
+import Jetelina.ConfigManager as j_config
 
 JMessage.showModuleInCompiling(@__MODULE__)
 
 procflg = Ref(true) # analyze process progressable -> true, stop/error -> false
-
-function __init__()
-	@info "=========SQLAnalyzer.jl init==========="
-	include("DBDataController.jl")
-	if j_config.JC["dbtype"] == "postgresql"
-		include("libs/postgres/PgDBController.jl")
-		include("libs/postgres/PgTestDBController.jl")
-		include("libs/postgres/PgDataTypeList.jl")
-	elseif j_config.JC["dbtype"] == "mysql"
-	elseif j_config.JC["dbtype"] == "oracle"
-	end
-end
 
 """
 function main()
@@ -90,7 +78,7 @@ function createAnalyzedJsonFile()
 			wondering is it ok if sql.log has more than one milion lines.
 			maybe should consider to rotate sql.log files. this is in #ticket 1254 
 	===#
-	sqllogfile = getFileNameFromLogPath(j_config.JC["sqllogfile"])
+	sqllogfile = JFiles.getFileNameFromLogPath(j_config.JC["sqllogfile"])
 	if !isfile(sqllogfile)
 		return
 	end
@@ -212,7 +200,7 @@ function createAnalyzedJsonFile()
 		#===
 			create JC["experimentsqllistfile"] for executing them on test db
 		===#
-		experimentFile = JFiles.getFileNameFromConfigPath(j_config.JC["experimentsqllistfile"])
+		experimentFile = JFiles.getFileNameFromDictionaryPath(j_config.JC["experimentsqllistfile"])
 		# delete this file if it exists, becaus this file is always fresh.
 		rm(experimentFile, force = true)
 
@@ -435,7 +423,7 @@ function experimentalCreateView(df::DataFrame)
 
 			does not check every file existing checking since here, because they are absolutely existing.
 	===#
-	sqlPerformanceFile_real = JFiles.getFileNameFromConfigPath(j_config.JC["sqlperformancefile"])
+	 sqlPerformanceFile_real = JFiles.getFileNameFromLogPath(j_config.JC["sqlperformancefile"])
 	sqlPerformanceFile_test = string(sqlPerformanceFile_real, ".test")
 
 	df_real = CSV.read(sqlPerformanceFile_real, DataFrame)
@@ -607,7 +595,7 @@ function createView(df::DataFrame)
 
 	try
 		for i ∈ 1:length(create_view_str)
-			execute(tconn, create_view_str[i])
+			PgTestDBController.execute(tconn, create_view_str[i])
 		end
 	catch err
 		procflg[] = false
@@ -653,7 +641,7 @@ function creatTestDB()
 			dropTestDB(conn)
 
 			dbcopy = string("create database ",j_config.JC["pg_testdbname"])
-			execute(conn, dbcopy)
+			PgDBController.execute(conn, dbcopy)
 
 			#===
 				Tips:
@@ -749,9 +737,9 @@ function _load_table!(conn, df::DataFrame, tablename::String, columns = names(df
 	data = select(df, columns)
 
 	try
-		execute(conn, "BEGIN;")
+		PgTestDBController.execute(conn, "BEGIN;")
 		# execute 'create table'
-		execute(conn, create_table_str)
+		PgTestDBController.execute(conn, create_table_str)
 		# execute 'insert'. load!() may not be exported in LibPQ module.
 		LibPQ.load!(
 			data,
@@ -759,14 +747,15 @@ function _load_table!(conn, df::DataFrame, tablename::String, columns = names(df
 			"INSERT INTO $tablename ($(table_column_names)) VALUES ($placeholders)",
 		)
 
-		execute(conn, "COMMIT;")
+		PgTestDBController.execute(conn, "COMMIT;")
 	catch err
 		procflg[] = false
 		println(err)
 		JLog.writetoLogfile("SQLAnalyzer._load_table!() error: $err")
-		execute(conn, "ROLLBACK;")
+		PgTestDBController.execute(conn, "ROLLBACK;")
 	finally
 	end
+
 end
 """
 function stopanalyzer()
