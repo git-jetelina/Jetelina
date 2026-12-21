@@ -15,8 +15,7 @@ functions
 module MonSQLSentenceManager
 
 using DataFrames, StatsBase, JSON
-using Genie, Genie.Requests, Genie.Renderer.Json
-using Jetelina.InitApiSqlListManager.ApiSqlListManager, Jetelina.JMessage
+using Jetelina.ApiSqlListManager, Jetelina.JMessage
 
 JMessage.showModuleInCompiling(@__MODULE__)
 

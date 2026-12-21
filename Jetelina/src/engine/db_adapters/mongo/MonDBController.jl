@@ -29,15 +29,12 @@ functions
 ===#
 module MonDBController
 
-using Genie, Genie.Renderer, Genie.Renderer.Json
 using CSV, Mongoc, DataFrames, IterTools, Tables, Dates, JSON3
-using Jetelina.JFiles, Jetelina.JLog, Jetelina.InitApiSqlListManager.ApiSqlListManager, Jetelina.JMessage, Jetelina.JSession
-import Jetelina.InitConfigManager.ConfigManager as j_config
+using Jetelina.JFiles, Jetelina.JLog, Jetelina.ApiSqlListManager, Jetelina.JMessage, Jetelina.JSession
+using Jetelina.MonDataTypeList, Jetelina.MonSQLSentenceManager
+import Jetelina.ConfigManager as j_config
 
 JMessage.showModuleInCompiling(@__MODULE__)
-
-include("MonDataTypeList.jl")
-include("MonSQLSentenceManager.jl")
 
 export open_connection, open_collection, close_connection, dataInsertFromJson, dropTable, getDocumentList, executeApi, prepareDbEnvironment
 
@@ -153,7 +150,7 @@ function dataInsertFromJson(collectionname::String, fname::String)
 		jmsg = "may these 'j_table' are duplicated, check them."
 	end
 
-	return json(Dict("result" => ret, "filename" => "$fname", "message from Jetelina" => jmsg))
+	return Dict("result" => ret, "filename" => "$fname", "message from Jetelina" => jmsg)
 end
 """
 function documentDuplicationChk(collection::Mongoc.Collection, bson::Mongoc.BSON)
@@ -308,16 +305,16 @@ function dropTable(jcollection::String, tableName::Vector)
 		end
 
 		if 0 < r["deletedCount"]
-			ret = json(Dict("result" => true, "tablename" => "$rettables", "message from Jetelina" => jmsg))
+			ret = Dict("result" => true, "tablename" => "$rettables", "message from Jetelina" => jmsg)
 		else
-			ret = json(Dict("result" => true, "tablename" => "$rettables", "message from Jetelina" => "not found"))
+			ret = Dict("result" => true, "tablename" => "$rettables", "message from Jetelina" => "not found")
 		end
 
 		# write to operationhistoryfile
 		JLog.writetoOperationHistoryfile(string("delete ", rettables, " documents"))
 	catch err
 		errnum = JLog.getLogHash()
-		ret = json(Dict("result" => false, "tablename" => "$rettables", "errmsg" => "$err", "errnum" => "$errnum"))
+		ret = Dict("result" => false, "tablename" => "$rettables", "errmsg" => "$err", "errnum" => "$errnum")
 		JLog.writetoLogfile("[errnum:$errnum] MonDBController.dropTable() with $rettables error : $err")
 		return false, ret
 	finally
@@ -349,7 +346,7 @@ function getDocumentList(jcollection::String, s::String)
 
 	df = DataFrame(j_table = docArr)
 	if s == "json"
-		return json(Dict("result" => true, "Jetelina" => copy.(eachrow(reverse(df))), "message from Jetelina" => jmsg))
+		return Dict("result" => true, "Jetelina" => copy.(eachrow(reverse(df))), "message from Jetelina" => jmsg)
 	elseif s == "dataframe"
 		return df
 	end
@@ -387,9 +384,9 @@ function getKeys(jcollection::String, j_table::String)
 
 	if 0 < length(valuearr)
 		df = DataFrame(keyarr = valuearr)
-		ret = json(Dict("result" => true, "tablename" => "$j_table", "Jetelina" => copy.(eachrow(df)), "message from Jetelina" => jmsg))
+		ret = Dict("result" => true, "tablename" => "$j_table", "Jetelina" => copy.(eachrow(df)), "message from Jetelina" => jmsg)
 	else
-		ret = json(Dict("result" => false, "tablename" => "$j_table", "Jetelina" => "[{}]"))
+		ret = Dict("result" => false, "tablename" => "$j_table", "Jetelina" => "[{}]")
 	end
 
 	return ret
@@ -465,9 +462,9 @@ function _executeApi(json_d::Dict, df_api::DataFrame)
 			end
 
 			if 0 < length(finddata_json)
-				ret = json(Dict("result" => true, "Jetelina" => [finddata_json], "message from Jetelina" => jmsg))
+				ret = Dict("result" => true, "Jetelina" => [finddata_json], "message from Jetelina" => jmsg)
 			else
-				ret = json(Dict("result" => false, "Jetelina" => "[{}]", "message from Jetelina" => "not found"))
+				ret = Dict("result" => false, "Jetelina" => "[{}]", "message from Jetelina" => "not found")
 			end
 		elseif startswith(apino, "ju")
 			#===
@@ -498,7 +495,7 @@ function _executeApi(json_d::Dict, df_api::DataFrame)
 			end
 
 			if 0 < ret["matchedCount"]
-				ret = json(Dict("result" => true, "Jetelina" => "[{}]", "message from Jetelina" => jmsg))
+				ret = Dict("result" => true, "Jetelina" => "[{}]", "message from Jetelina" => jmsg)
 			else
 				# what happend?
 				@info "failed in update " ret
@@ -506,7 +503,7 @@ function _executeApi(json_d::Dict, df_api::DataFrame)
 		elseif startswith(apino, "jd")
 			ret = Mongoc.delete_one(collection, bson)
 			if 0 < ret["deletedCount"]
-				ret = json(Dict("result" => true, "Jetelina" => "[{}]", "message from Jetelina" => jmsg))
+				ret = Dict("result" => true, "Jetelina" => "[{}]", "message from Jetelina" => jmsg)
 				# update SQL list
 				tables::Vector = [j_table]
 				ApiSqlListManager.deleteTableFromlist(tables)
@@ -522,7 +519,7 @@ function _executeApi(json_d::Dict, df_api::DataFrame)
 				insertbson = Mongoc.BSON(newdoc)
 				push!(collection, insertbson)
 				j_table = insertbson["j_table"]
-				ret = json(Dict("result" => true, "Jetelina" => "[{}]", "message from Jetelina" => jmsg))
+				ret = Dict("result" => true, "Jetelina" => "[{}]", "message from Jetelina" => jmsg)
 
 				#===
 					Tips:
@@ -539,25 +536,25 @@ function _executeApi(json_d::Dict, df_api::DataFrame)
 				if ret_u[1] && ret_s[1] && ret_d[1]
 					apino_u = ret_u[2]
 					apino_s = ret_s[2]
-					ret = json(Dict("result" => true, "Jetelina" => "[{}]", "apino" => ["$apino_u", "$apino_s"], "message from Jetelina" => jmsg))
+					ret = Dict("result" => true, "Jetelina" => "[{}]", "apino" => ["$apino_u", "$apino_s"], "message from Jetelina" => jmsg)
 				elseif ret_u[1]
 					apino_u = ret_u[2]
 					jmsg = "only update api has been created, select api is why?"
-					ret = json(Dict("result" => true, "Jetelina" => "[{}]", "apino" => ["$apino_u", ""], "message from Jetelina" => jmsg))
+					ret = Dict("result" => true, "Jetelina" => "[{}]", "apino" => ["$apino_u", ""], "message from Jetelina" => jmsg)
 				elseif ret_s[1]
 					apino_s = ret_s[2]
 					jmsg = "only select api has been created, update api is why?"
-					ret = json(Dict("result" => true, "Jetelina" => "[{}]", "apino" => ["", "$apino_s"], "message from Jetelina" => jmsg))
+					ret = Dict("result" => true, "Jetelina" => "[{}]", "apino" => ["", "$apino_s"], "message from Jetelina" => jmsg)
 				end
 			else
 				# duplication, then nothing to do
 				jmsg = "your ordered '$j_table' is already in there"
-				ret = json(Dict("result" => false, "Jetelina" => "[{}]", "message from Jetelina" => jmsg))
+				ret = Dict("result" => false, "Jetelina" => "[{}]", "message from Jetelina" => jmsg)
 			end
 		end
 	else
 		jmsg = "need an unique 'j_table', check it."
-		ret = json(Dict("result" => false, "Jetelina" => "[{}]", "message from Jetelina" => jmsg))
+		ret = Dict("result" => false, "Jetelina" => "[{}]", "message from Jetelina" => jmsg)
 	end
 
 	return ret
