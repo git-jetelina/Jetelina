@@ -47,16 +47,12 @@ functions
 """
 module MyDBController
 
-using Genie, Genie.Renderer, Genie.Renderer.Json
 using CSV, MySQL, DataFrames, IterTools, Tables, Dates
-using Jetelina.JFiles, Jetelina.JLog, Jetelina.InitApiSqlListManager.ApiSqlListManager, Jetelina.JMessage, Jetelina.JSession
-import Jetelina.InitConfigManager.ConfigManager as j_config
+using Jetelina.JFiles, Jetelina.JLog, Jetelina.ApiSqlListManager, Jetelina.JMessage, Jetelina.JSession
+using Jetelina.MyDataTypeList, Jetelina.MySQLSentenceManager, Jetelina.MyMigration
+import Jetelina.ConfigManager as j_config
 
 JMessage.showModuleInCompiling(@__MODULE__)
-
-include("MyDataTypeList.jl")
-include("MySQLSentenceManager.jl")
-include("MyMigration.jl")
 
 export create_jetelina_database, create_jetelina_table, open_connection, close_connection,
     getTableList, getJetelinaSequenceNumber, dataInsertFromCSV, createApiSentence, resisterSqlToApiList, dropTable, getColumns,
@@ -210,7 +206,7 @@ function getTableList(s::String)
 function getTableList(s::String)
     df = _getTableList()
     if s == "json"
-        return json(Dict("result" => true, "Jetelina" => copy.(eachrow(reverse(df)))))
+        return Dict("result" => true, "Jetelina" => copy.(eachrow(reverse(df))))
     elseif s == "dataframe"
         return df
     end
@@ -348,7 +344,7 @@ function dataInsertFromCSV(fname::String)
     catch err
         close_connection(conn)
         errnum = JLog.getLogHash()
-        ret = json(Dict("result" => false, "filename" => "$fname", "errmsg" => "$err", "errnum"=>"$errnum"))
+        ret = Dict("result" => false, "filename" => "$fname", "errmsg" => "$err", "errnum"=>"$errnum")
         JLog.writetoLogfile("[errnum:$errnum] MyDBController.dataInsertFromCSV() at create table with $fname error : $err")
         return ret
     finally
@@ -382,10 +378,10 @@ function dataInsertFromCSV(fname::String)
 
     try
         DBInterface.execute(conn, copyin)
-        ret = json(Dict("result" => true, "filename" => "$fname", "message from Jetelina" => jmsg))
+        ret = Dict("result" => true, "filename" => "$fname", "message from Jetelina" => jmsg)
     catch err
         errnum = JLog.getLogHash()
-        ret = json(Dict("result" => false, "filename" => "$fname", "errmsg" => "$err", "errnum"=>"$errnum"))
+        ret = Dict("result" => false, "filename" => "$fname", "errmsg" => "$err", "errnum"=>"$errnum")
         JLog.writetoLogfile("[errnum:$errnum] MyDBController.dataInsertFromCSV() at data insertion with $fname error : $err")
         return ret
     finally
@@ -554,13 +550,13 @@ function dropTable(tableName::Vector)
             DBInterface.execute(conn, drop_table_str)
         end
 
-        ret = json(Dict("result" => true, "tablename" => "$rettables", "message from Jetelina" => jmsg))
+        ret = Dict("result" => true, "tablename" => "$rettables", "message from Jetelina" => jmsg)
 
         # write to operationhistoryfile
         JLog.writetoOperationHistoryfile(string("drop ", rettables, " tables"))
     catch err
         errnum = JLog.getLogHash()
-        ret = json(Dict("result" => false, "tablename" => "$rettables", "errmsg" => "$err", "errnum"=>"$errnum"))
+        ret = Dict("result" => false, "tablename" => "$rettables", "errmsg" => "$err", "errnum"=>"$errnum")
         JLog.writetoLogfile("[errnum:$errnum] MyDBController.dropTable() with $rettables error : $err")
         result = false
     finally
@@ -595,10 +591,10 @@ function getColumns(tableName::String)
         cols = map(x -> x, names(df))
         select!(df, cols)
 
-        ret = json(Dict("result" => true, "tablename" => "$tableName", "Jetelina" => copy.(eachrow(df)), "message from Jetelina" => jmsg))
+        ret = Dict("result" => true, "tablename" => "$tableName", "Jetelina" => copy.(eachrow(df)), "message from Jetelina" => jmsg)
     catch err
         errnum = JLog.getLogHash()
-        ret = json(Dict("result" => false, "tablename" => "$tableName", "errmsg" => "$err", "errnum"=>"$errnum"))
+        ret = Dict("result" => false, "tablename" => "$tableName", "errmsg" => "$err", "errnum"=>"$errnum")
         JLog.writetoLogfile("[errnum:$errnum] MyDBController.getColumns() with $tableName error : $err")
     finally
         close_connection(conn)
@@ -670,7 +666,7 @@ function _executeApi(apino::String, sql_str::String)
                 jmsg = string("data number over ", pagingnum, " you should set paging paramter in this SQL, it is not my business")
             end
 
-            ret = json(Dict("result" => true, "Jetelina" => copy.(eachrow(df)), "message from Jetelina" => jmsg))
+            ret = Dict("result" => true, "Jetelina" => copy.(eachrow(df)), "message from Jetelina" => jmsg)
         elseif startswith(apino, "ji")
             # insert
             #==			if affected_ret == 0
@@ -678,7 +674,7 @@ function _executeApi(apino::String, sql_str::String)
             							jmsg = "looks happen something, it is not my fault."
             						end
             			==#
-            ret = json(Dict("result" => true, "Jetelina" => "[{}]", "message from Jetelina" => jmsg))
+            ret = Dict("result" => true, "Jetelina" => "[{}]", "message from Jetelina" => jmsg)
         else
             # update & delete
             #==			if affected_ret == 0
@@ -686,11 +682,11 @@ function _executeApi(apino::String, sql_str::String)
             							jmsg = "there was not it, jt_id is correct?. no matter what it is not my business."
             						end
             			==#
-            ret = json(Dict("result" => true, "Jetelina" => "[{}]", "message from Jetelina" => jmsg))
+            ret = Dict("result" => true, "Jetelina" => "[{}]", "message from Jetelina" => jmsg)
         end
     catch err
         errnum = JLog.getLogHash()
-        ret = json(Dict("result" => false, "apino" => "$apino", "errmsg" => "$err", "errnum"=>"$errnum"))
+        ret = Dict("result" => false, "apino" => "$apino", "errmsg" => "$err", "errnum"=>"$errnum")
         JLog.writetoLogfile("[errnum:$errnum] MyDBController.executeApi() with $apino : $sql_str error : $err")
     finally
         # close the connection finally
@@ -768,7 +764,7 @@ function doSelect(sql::String, mode::String)
             end
         end
 
-        return json(Dict("result" => true, "message from Jetelina" => jmsg, "Jetelina" => copy.(eachrow(df))))
+        return Dict("result" => true, "message from Jetelina" => jmsg, "Jetelina" => copy.(eachrow(df)))
     catch err
         JLog.writetoLogfile("MyDBController.doSelect() with $mode $sql error : $err")
         return false, err
@@ -787,16 +783,17 @@ function measureSqlPerformance()
 """
 function measureSqlPerformance()
     #===
-    		Tips:
-    			I know it can use Df_JetelinaSqlList here, but wanna leave a evidence what sql are executed.
-    			That's reason why JC["experimentsqllistfile"] file is opend here.
-    	===#
-    sqlFile = getFileNameFromConfigPath(JC["experimentsqllistfile"])
+    	Tips:
+    		I know it can use Df_JetelinaSqlList here, but wanna leave a evidence what sql are executed.
+    		That's reason why JC["experimentsqllistfile"] file is opend here.
+    ===#
+    sqlFile = JFiles.getFileNameFromDictionaryPath(j_config.JC["experimentsqllistfile"])
     if isfile(sqlFile)
-        sqlPerformanceFile = getFileNameFromConfigPath(JC["sqlperformancefile"])
+        sqlPerformanceFile = JFiles.getFileNameFromLogPath(j_config.JC["sqlperformancefile"])
 
         open(sqlPerformanceFile, "w") do f
-            println(f, string(JC["file_column_apino"], ',', JC["file_column_max"], ',', JC["file_column_min"], ',', JC["file_column_mean"]))
+            println(f, string(j_config.JC["file_column_apino"], ',', j_config.JC["file_column_max"], ',', j_config.JC["file_column_min"], ',', j_config.JC["file_column_mean"]))
+
             df = CSV.read(sqlFile, DataFrame)
             for i in 1:size(df, 1)
                 if startswith(df.apino[i], "js")
@@ -878,11 +875,11 @@ function userRegist(username::String)
     jmsg::String = string("compliment me!")
 
     if !checkTheRoll("usermanage")
-        return json(Dict("result" => false, "message from Jetelina" => "you cannot cheat me, you do not have the authority yet, sorry"))
+        return Dict("result" => false, "message from Jetelina" => "you cannot cheat me, you do not have the authority yet, sorry")
     else
         g = getUserData(username)
         if g["result"]
-            return json(Dict("result" => false, "message from Jetelina" => "already be in here with the same name"))
+            return Dict("result" => false, "message from Jetelina" => "already be in here with the same name")
         end
     end
 
@@ -904,10 +901,10 @@ function userRegist(username::String)
 
     try
         DBInterface.execute(conn, insert_basic_st)
-        ret = json(Dict("result" => true, "message from Jetelina" => jmsg))
+        ret = Dict("result" => true, "message from Jetelina" => jmsg)
     catch err
         errnum = JLog.getLogHash()
-        ret = json(Dict("result" => false, "username" => "$username", "errmsg" => "$err","errnum"=>"$errnum"))
+        ret = Dict("result" => false, "username" => "$username", "errmsg" => "$err","errnum"=>"$errnum")
         JLog.writetoLogfile("[errnum:$errnum] MyDBController.userRegist() with $username error : $err")
     finally
         close_connection(conn)
@@ -1050,10 +1047,10 @@ function getUserInfoKeys(uid::Integer)
     conn = open_connection()
     try
         df = DataFrame(columntable(DBInterface.execute(conn, sql)))
-        ret = json(Dict("result" => true, "Jetelina" => copy.(eachrow(df)), "message from Jetelina" => jmsg))
+        ret = Dict("result" => true, "Jetelina" => copy.(eachrow(df)), "message from Jetelina" => jmsg)
     catch err
         errnum = JLog.getLogHash()
-        ret = json(Dict("result" => false, "errmsg" => "$err", "errnum"=>"$errnum"))
+        ret = Dict("result" => false, "errmsg" => "$err", "errnum"=>"$errnum")
         JLog.writetoLogfile("[errnum:$errnum] MyDBController.getUserInfoKeys() with $s error : $err")
     finally
         close_connection(conn)
@@ -1098,13 +1095,13 @@ function refUserAttribute(uid::Integer, key::String, val, rettype::Integer)
         end
 
         if rettype == 0
-            ret = json(Dict("result" => result, "Jetelina" => copy.(eachrow(df)), "message from Jetelina" => jmsg))
+            ret = Dict("result" => result, "Jetelina" => copy.(eachrow(df)), "message from Jetelina" => jmsg)
         else
             ret = df
         end
     catch err
         errnum = JLog.getLogHash()
-        ret = json(Dict("result" => false, "errmsg" => "$err", "errnum"=>"$errnum"))
+        ret = Dict("result" => false, "errmsg" => "$err", "errnum"=>"$errnum")
         JLog.writetoLogfile("[errnum:$errnum] MyDBController.refUserAttribute() with user $uid $key->$val error : $err")
     finally
         close_connection(conn)
@@ -1141,10 +1138,10 @@ function updateUserInfo(uid::Integer, key::String, value)
 
         #		jmsg = """I have memorized your new $key, lucky knowing you more."""
         jmsg = "complement me."
-        ret = json(Dict("result" => true, "Jetelina" => "[{}]", "message from Jetelina" => jmsg))
+        ret = Dict("result" => true, "Jetelina" => "[{}]", "message from Jetelina" => jmsg)
     catch err
         errnum = JLog.getLogHash()
-        ret = json(Dict("result" => false, "errmsg" => "$err", "errnum"=>"$errnum"))
+        ret = Dict("result" => false, "errmsg" => "$err", "errnum"=>"$errnum")
         JLog.writetoLogfile("[errnum:$errnum] MyDBController.updateUserInfo() with user $uid $key->$value error : $err")
     finally
         close_connection(conn)
@@ -1190,13 +1187,13 @@ function refUserInfo(uid::Integer, key::String, rettype::Integer)
         end
 
         if rettype == 0
-            ret = json(Dict("result" => result, "Jetelina" => copy.(eachrow(df)), "message from Jetelina" => jmsg))
+            ret = Dict("result" => result, "Jetelina" => copy.(eachrow(df)), "message from Jetelina" => jmsg)
         else
             ret = df
         end
     catch err
         errnum = JLog.getLogHash()
-        ret = json(Dict("result" => false, "errmsg" => "$err", "errnum"=>"$errnum"))
+        ret = Dict("result" => false, "errmsg" => "$err", "errnum"=>"$errnum")
         JLog.writetoLogfile("MyDBController.refUserInfo() with user $uid $key error : $err")
     finally
         close_connection(conn)
@@ -1241,10 +1238,10 @@ function updateUserData(uid::Integer, key::String, value)
         DBInterface.execute(conn, sql)
 
         jmsg = """He he, you are counted up in me."""
-        ret = json(Dict("result" => true, "Jetelina" => "[{}]", "message from Jetelina" => jmsg))
+        ret = Dict("result" => true, "Jetelina" => "[{}]", "message from Jetelina" => jmsg)
     catch err
         errnum = JLog.getLogHash()
-        ret = json(Dict("result" => false, "errmsg" => "$err", "errnum"=>"$errnum"))
+        ret = Dict("result" => false, "errmsg" => "$err", "errnum"=>"$errnum")
         JLog.writetoLogfile("[errnum:$errnum] MyDBController.updateUserData() with user $uid $key->$value error : $err")
     finally
         close_connection(conn)
@@ -1340,10 +1337,10 @@ function deleteUserAccount(uid::Integer)
         DBInterface.execute(conn, sql)
 
         jmsg = """See you someday"""
-        ret = json(Dict("result" => true, "Jetelina" => "[{}]", "message from Jetelina" => jmsg))
+        ret = Dict("result" => true, "Jetelina" => "[{}]", "message from Jetelina" => jmsg)
     catch err
         errnum = JLog.getLogHash()
-        ret = json(Dict("result" => false, "errmsg" => "$err", "errnum"=>"$errnum"))
+        ret = Dict("result" => false, "errmsg" => "$err", "errnum"=>"$errnum")
         JLog.writetoLogfile("MyDBController.deleteUserAccount() with user $uid error : $err")
     finally
         close_connection(conn)
@@ -1605,11 +1602,11 @@ function mig_getTableList()
 
     try
         tlist = MyMigration.getTableList(conn)
-        return json(Dict("result" => true, "Jetelina" => copy.(eachrow(reverse(tlist)))))
+        return Dict("result" => true, "Jetelina" => copy.(eachrow(reverse(tlist))))
     catch err
         ret = false
         errnum = JLog.getLogHash()
-        ret = json(Dict("result" => false, "filename" => "$fname", "errmsg" => "$err", "errnum"=>"$errnum"))
+        ret = Dict("result" => false, "filename" => "$fname", "errmsg" => "$err", "errnum"=>"$errnum")
         JLog.writetoLogfile("[errnum:$errnum] MyDBController.mig_getTableList() error : $err")
         return ret
     finally
@@ -1678,10 +1675,10 @@ function mig_execute_migration(tablelist::Vector)
 
         if procedureflg
             jmsg = "complement me."
-            ret = json(Dict("result" => true, "Jetelina" => "[{}]", "message from Jetelina" => jmsg))
+            ret = Dict("result" => true, "Jetelina" => "[{}]", "message from Jetelina" => jmsg)
         else
             jmsg = "someting wrong"
-            ret = json(Dict("result" => false, "Jetelina" => "[{}]", "message from Jetelina" => jmsg))
+            ret = Dict("result" => false, "Jetelina" => "[{}]", "message from Jetelina" => jmsg)
         end
 
         # write to operationhistoryfile
@@ -1689,7 +1686,7 @@ function mig_execute_migration(tablelist::Vector)
     catch err
         errnum = JLog.getLogHash()
         JLog.writetoLogfile("[errnum:$errnum] MyDBController.mig_execute_migration() error : $err")
-        ret = json(Dict("result" => false, "errmsg" => "$err", "errnum"=>"$errnum"))
+        ret = Dict("result" => false, "errmsg" => "$err", "errnum"=>"$errnum")
         result = false
     finally
         close_connection(conn)
@@ -1755,14 +1752,14 @@ function mig_revert_migration(tablelist::Vector)
             ret = MyMigration.revert_migration(conn, tablelist[i])
         end
 
-        ret = json(Dict("result" => true, "Jetelina" => "[{}]", "message from Jetelina" => jmsg))
+        ret = Dict("result" => true, "Jetelina" => "[{}]", "message from Jetelina" => jmsg)
 
         # write to operationhistoryfile
         JLog.writetoOperationHistoryfile(string("revert ", tablelist, " tables"))
     catch err
         errnum = JLog.getLogHash()
         JLog.writetoLogfile("[errnum:$errnum] MyDBController.mig_revert_migration() error : $err")
-        ret = json(Dict("result" => false, "errmsg" => "$err", "errnum"=>"$errnum"))
+        ret = Dict("result" => false, "errmsg" => "$err", "errnum"=>"$errnum")
         result = false
     finally
         close_connection(conn)
@@ -1835,10 +1832,10 @@ function recreateApis(tablelist::Vector)
 
         if procedureflg
             jmsg = "complement me."
-            ret = json(Dict("result" => true, "Jetelina" => updatedapino, "message from Jetelina" => jmsg))
+            ret = Dict("result" => true, "Jetelina" => updatedapino, "message from Jetelina" => jmsg)
         else
             jmsg = "someting wrong"
-            ret = json(Dict("result" => false, "Jetelina" => "[{}]", "message from Jetelina" => jmsg))
+            ret = Dict("result" => false, "Jetelina" => "[{}]", "message from Jetelina" => jmsg)
         end
 
         # write to operationhistoryfile
@@ -1846,7 +1843,7 @@ function recreateApis(tablelist::Vector)
     catch err
         errnum = JLog.getLogHash()
         JLog.writetoLogfile("[errnum:$errnum] MyDBController.recreateApis() error : $err")
-        ret = json(Dict("result" => false, "errmsg" => "$err", "errnum"=>"$errnum"))
+        ret = Dict("result" => false, "errmsg" => "$err", "errnum"=>"$errnum")
         result = false
     finally
         close_connection(conn)

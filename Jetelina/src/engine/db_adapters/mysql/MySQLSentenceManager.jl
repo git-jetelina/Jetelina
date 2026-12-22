@@ -17,9 +17,8 @@ functions
 module MySQLSentenceManager
 
 using DataFrames, StatsBase
-using Genie, Genie.Requests, Genie.Renderer.Json
-using Jetelina.InitApiSqlListManager.ApiSqlListManager, Jetelina.JMessage
-import Jetelina.InitConfigManager.ConfigManager as j_config
+using Jetelina.ApiSqlListManager, Jetelina.JMessage
+import Jetelina.ConfigManager as j_config
 
 JMessage.showModuleInCompiling(@__MODULE__)
 
@@ -236,7 +235,7 @@ function createApiSelectSentence(json_d, mode::String)
         ck = ApiSqlListManager.sqlDuplicationCheck(selectSql, subq_d, "mysql")
         if ck[1]
             # already exist it. return it and do nothing.
-            return json(Dict("result" => false, "resembled" => ck[2]))
+            return Dict("result" => false, "resembled" => ck[2])
         else
             # yes this is the new
             ret = ApiSqlListManager.writeTolist(selectSql, subq_d, tablename_arr, "mysql")
@@ -246,7 +245,7 @@ function createApiSelectSentence(json_d, mode::String)
                     return apino in json style if the first in tuple were true.
             ===#
             if ret[1]
-                return json(Dict("result" => true, "apino" => ret[2]))
+                return Dict("result" => true, "apino" => ret[2])
             else
                 return ret[1]
             end
