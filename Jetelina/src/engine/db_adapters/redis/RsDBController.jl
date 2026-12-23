@@ -23,15 +23,12 @@ functions
 """
 module RsDBController
 
-using Genie, Genie.Renderer, Genie.Renderer.Json
 using CSV, Redis, DataFrames, IterTools, Tables, Dates
-using Jetelina.JFiles, Jetelina.JLog, Jetelina.InitApiSqlListManager.ApiSqlListManager, Jetelina.JMessage, Jetelina.JSession
-import Jetelina.InitConfigManager.ConfigManager as j_config
+using Jetelina.JFiles, Jetelina.JLog, Jetelina.ApiSqlListManager, Jetelina.JMessage, Jetelina.JSession
+using Jetelina.RsDataTypeList, Jetelina.RsSQLSentenceManager
+import Jetelina.ConfigManager as j_config
 
 JMessage.showModuleInCompiling(@__MODULE__)
-
-include("RsDataTypeList.jl")
-include("RsSQLSentenceManager.jl")
 
 export open_connection, close_connection, dataInsertFromCSV, getKeyList, executeApi, prepareDbEnvironment
 
@@ -124,9 +121,9 @@ function dataInsertFromCSV(fname::String)
             end
         end
 
-        ret = json(Dict("result" => true, "filename" => "$fname", "message from Jetelina" => jmsg))
+        ret = Dict("result" => true, "filename" => "$fname", "message from Jetelina" => jmsg)
     else
-        ret = json(Dict("result" => false, "filename" => "$fname", "message from Jetelina" => "no way"))
+        ret = Dict("result" => false, "filename" => "$fname", "message from Jetelina" => "no way")
     end
 
     return ret
@@ -166,7 +163,7 @@ function getKeyList(s::String)
 
         df = DataFrame(keysArr=valueArr)
         if s == "json"
-            return json(Dict("result" => true, "Jetelina" => copy.(eachrow(reverse(df))), "message from Jetelina" => jmsg))
+            return Dict("result" => true, "Jetelina" => copy.(eachrow(reverse(df))), "message from Jetelina" => jmsg)
         elseif s == "dataframe"
             return df
         end
@@ -217,11 +214,11 @@ function _executeApi(json_d::Dict, dfRedis::DataFrame)
         if(r[1])
             v = r[2]
             df = DataFrame(key=p[2], value=v)
-            ret = json(Dict("result" => true, "Jetelina" => copy.(eachrow(df)), "message from Jetelina" => jmsg))
+            ret = Dict("result" => true, "Jetelina" => copy.(eachrow(df)), "message from Jetelina" => jmsg)
         else
             err = "Oops got error something, oh my"
             errnum = r[2]
-            ret = json(Dict("result" => false, "Jetelina" => "[{}]", "errmsg"=>"$err","errnum"=>"$errnum"))
+            ret = Dict("result" => false, "Jetelina" => "[{}]", "errmsg"=>"$err","errnum"=>"$errnum")
         end
     elseif startswith(apino, "ju")
         v = json_d["key"]
@@ -230,14 +227,14 @@ function _executeApi(json_d::Dict, dfRedis::DataFrame)
             r = set(p[2], v)
             #                @info "redis set " p[2] v r
             if (r[1])
-                ret = json(Dict("result" => true, "Jetelina" => "[{}]", "message from Jetelina" => jmsg))
+                ret = Dict("result" => true, "Jetelina" => "[{}]", "message from Jetelina" => jmsg)
             else
                 k = p[2]
                 errnum = r[2]
-                ret = json(Dict("result" => false, "Jetelina" => "[{}]", "message from Jetelina" => "failed set $v in $k, sorry","errnum"=>"$errnum"))
+                ret = Dict("result" => false, "Jetelina" => "[{}]", "message from Jetelina" => "failed set $v in $k, sorry","errnum"=>"$errnum")
             end
         else
-            ret = json(Dict("result" => false, "Jetelina" => "[{}]", "message from Jetelina" => "failed set in $k because no value, look carefully more."))
+            ret = Dict("result" => false, "Jetelina" => "[{}]", "message from Jetelina" => "failed set in $k because no value, look carefully more.")
         end
     elseif startswith(apino, "ji")
         ret_u::Tuple = (Bool, String)
@@ -275,21 +272,21 @@ function _executeApi(json_d::Dict, dfRedis::DataFrame)
             if ret_u[1] && ret_s[1]
                 apino_u = ret_u[2]
                 apino_s = ret_s[2]
-                ret = json(Dict("result" => true, "Jetelina" => "[{}]", "apino" => ["$apino_u", "$apino_s"], "message from Jetelina" => jmsg))
+                ret = Dict("result" => true, "Jetelina" => "[{}]", "apino" => ["$apino_u", "$apino_s"], "message from Jetelina" => jmsg)
             elseif ret_u[1]
                 apino_u = ret_u[2]
                 jmsg = "only update api has been created, select api is why?"
-                ret = json(Dict("result" => true, "Jetelina" => "[{}]", "apino" => ["$apino_u", ""], "message from Jetelina" => jmsg))
+                ret = Dict("result" => true, "Jetelina" => "[{}]", "apino" => ["$apino_u", ""], "message from Jetelina" => jmsg)
             elseif ret_s[1]
                 apino_s = ret_s[2]
                 jmsg = "only select api has been created, update api is why?"
-                ret = json(Dict("result" => true, "Jetelina" => "[{}]", "apino" => ["", "$apino_s"], "message from Jetelina" => jmsg))
+                ret = Dict("result" => true, "Jetelina" => "[{}]", "apino" => ["", "$apino_s"], "message from Jetelina" => jmsg)
             end
         else
             k = p[1]
             v = p[2]
             errnum = r[2]
-            ret = json(Dict("result" => false, "Jetelina" => "[{}]", "message from Jetelina" => "failed set $v in $k sorry","errnum"=>"$errnum"))
+            ret = Dict("result" => false, "Jetelina" => "[{}]", "message from Jetelina" => "failed set $v in $k sorry","errnum"=>"$errnum")
         end
     end
 
@@ -442,7 +439,7 @@ function dropKey(keyname::Vector)
                    0  -> miss the key (not existanse)
         ===#
 
-        ret = json(Dict("result" => true, "tablename" => "$keyname", "message from Jetelina" => jmsg))
+        ret = Dict("result" => true, "tablename" => "$keyname", "message from Jetelina" => jmsg)
         return true, ret
     catch err
         JLog.writetoLogfile("RsDBController.del() error: $err")
