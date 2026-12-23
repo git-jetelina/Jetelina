@@ -18,10 +18,10 @@ functions
 """
 module PgIVMController
 
-using Genie, Genie.Renderer, Genie.Renderer.Json
 using CSV, LibPQ, DataFrames, IterTools, Tables, Dates
-using Jetelina.JFiles, Jetelina.JLog, Jetelina.InitApiSqlListManager.ApiSqlListManager, Jetelina.JMessage, Jetelina.JSession, Jetelina.DBDataController.PgDBController
-import Jetelina.InitConfigManager.ConfigManager as j_config
+using Jetelina.JFiles, Jetelina.JLog, Jetelina.ApiSqlListManager, Jetelina.JMessage, Jetelina.JSession, Jetelina.PgDBController
+import Jetelina.ConfigManager as j_config
+
 
 JMessage.showModuleInCompiling(@__MODULE__)
 
@@ -42,7 +42,7 @@ function checkIVMExistence(conn)
     sql_str = """select * from pg_available_extensions where name ='pg_ivm';"""
 
     try
-        sql_ret = LibPQ.execute(conn, sql_str)
+        sql_ret = execute(conn, sql_str)
         retnum = LibPQ.num_affected_rows(sql_ret)
         if retnum == 0
             ret = false
@@ -125,7 +125,7 @@ function createIVMtable(conn, apino::String)
 #        executesql::String = """select create_immv('$ivmapino','$sql');""" 
 
         try
-            LibPQ.execute(conn, executesql)
+            execute(conn, executesql)
             return true
         catch err
             println(err)
@@ -231,13 +231,13 @@ function collectIvmCandidateApis()
 - return: array of jv* candidates 
 """
 function collectIvmCandidateApis()
-    tableapiFile = JFiles.getFileNameFromConfigPath(j_config.JC["tableapifile"])
+    tableapiFile = JFiles.getFileNameFromDictionaryPath(j_config.JC["tableapifile"])
     #===
         Tips:
             both Df_JsJvList and jsjvFile can use here, but hired jsjvFile.
             because wanna unify the procedure with tableapiFile, and do not require an execution speed. :)
     ===#
-    jsjvFile = JFiles.getFileNameFromConfigPath(j_config.JC["jsjvmatchingfile"])
+    jsjvFile = JFiles.getFileNameFromDictionaryPath(j_config.JC["jsjvmatchingfile"])
 
     ret = []
 

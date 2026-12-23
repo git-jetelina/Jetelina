@@ -17,9 +17,9 @@ functions
 module PgSQLSentenceManager
 
 using DataFrames, StatsBase
-using Genie, Genie.Requests, Genie.Renderer.Json
-using Jetelina.InitApiSqlListManager.ApiSqlListManager, Jetelina.JMessage
-import Jetelina.InitConfigManager.ConfigManager as j_config
+using Jetelina.ApiSqlListManager, Jetelina.JMessage
+import Jetelina.ConfigManager as j_config
+
 
 JMessage.showModuleInCompiling(@__MODULE__)
 

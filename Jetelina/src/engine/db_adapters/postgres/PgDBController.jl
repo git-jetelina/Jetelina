@@ -55,23 +55,28 @@ functions
 """
 module PgDBController
 
-using Genie, Genie.Renderer, Genie.Renderer.Json
 using CSV, LibPQ, DataFrames, IterTools, Tables, Dates
-using Jetelina.JFiles, Jetelina.JLog, Jetelina.InitApiSqlListManager.ApiSqlListManager, Jetelina.JMessage, Jetelina.JSession
-import Jetelina.InitConfigManager.ConfigManager as j_config
+using Jetelina.JFiles, Jetelina.JLog, Jetelina.ApiSqlListManager, Jetelina.JMessage, Jetelina.JSession
+using Jetelina.PgDataTypeList, Jetelina.PgSQLSentenceManager, Jetelina.PgIVMController, Jetelina.PgMigration
+import Jetelina.ConfigManager as j_config
 
 JMessage.showModuleInCompiling(@__MODULE__)
-
-include("PgDataTypeList.jl")
-include("PgSQLSentenceManager.jl")
-include("PgIVMController.jl")
-include("PgMigration.jl")
 
 export create_jetelina_database, create_jetelina_table, create_jetelina_id_sequence, open_connection, close_connection,
     getTableList, getJetelinaSequenceNumber, dataInsertFromCSV, createApiSentence, resisterSqlToApiList, dropTable, getColumns,
     executeApi, doSelect, measureSqlPerformance, create_jetelina_user_table, userRegist, getUserData, chkUserExistence, getUserInfoKeys,
     refUserAttribute, updateUserInfo, refUserInfo, updateUserData, deleteUserAccount, checkTheRoll, refStichWort, prepareDbEnvironment,
-    mig_getTableList, mig_execute_migration, mig_collect_columns_data, mig_revert_migration, recreateApis, replaceSqlToApiList
+    mig_getTableList, mig_execute_migration, mig_collect_columns_data, mig_revert_migration, recreateApis, replaceSqlToApiList, execute
+
+"""
+   Attention: in SQLAnalyer.jl, wanna to make clear which database is accessing. so execute() is defined here clearly.
+              e.g.
+                 in SQLAnalyer.Jl
+                    PgDBController.execute(conn, dbdrop)
+                    or
+                    PgTestDBController.execute(conn, dbdrop)
+"""
+const execute = LibPQ.execute
 
 """
 function create_jetelina_database()
@@ -214,7 +219,7 @@ function getTableList(s::String)
 function getTableList(s::String)
     df = _getTableList()
     if s == "json"
-        return json(Dict("result" => true, "Jetelina" => copy.(eachrow(reverse(df)))))
+        return Dict("result" => true, "Jetelina" => copy.(eachrow(reverse(df))))
     elseif s == "dataframe"
         return df
     end
@@ -234,7 +239,7 @@ function _getTableList()
     # Fixing as 'public' in schemaname. This is the protocol.
     table_str = """select tablename from pg_tables where schemaname='public'"""
     try
-        df = DataFrame(columntable(LibPQ.execute(conn, table_str)))
+        df = DataFrame(columntable(execute(conn, table_str)))
         # do not include usertable and ivm table in the return
         DataFrames.filter!(row -> row.tablename != "jetelina_user_table" && row.tablename ∉ Df_JsJvList[!,:jv] , df)
     catch err
@@ -453,7 +458,7 @@ function dataInsertFromCSV(fname::String)
     catch err
         close_connection(conn)
         errnum = JLog.getLogHash()
-        ret = json(Dict("result" => false, "filename" => "$fname", "errmsg" => "$err", "errnum"=>"$errnum"))
+        ret = Dict("result" => false, "filename" => "$fname", "errmsg" => "$err", "errnum"=>"$errnum")
         JLog.writetoLogfile("[errnum:$errnum] PgDBController.dataInsertFromCSV() at create table with $fname error : $err")
         return ret
     finally
@@ -464,7 +469,7 @@ function dataInsertFromCSV(fname::String)
     	created the table
     ===#
     sql = """select * from $tableName"""
-    df0 = DataFrame(columntable(LibPQ.execute(conn, sql)))
+    df0 = DataFrame(columntable(execute(conn, sql)))
     rename!(lowercase, df0)
     cols = map(x -> x, names(df0))
     
@@ -510,10 +515,10 @@ function dataInsertFromCSV(fname::String)
     try
         execute(conn, copyin)
         execute(conn, setjtidno)
-        ret = json(Dict("result" => true, "filename" => "$fname", "message from Jetelina" => jmsg))
+        ret = Dict("result" => true, "filename" => "$fname", "message from Jetelina" => jmsg)
     catch err
         errnum = JLog.getLogHash()
-        ret = json(Dict("result" => false, "filename" => "$fname", "errmsg" => "$err", "errnum"=>"$errnum"))
+        ret = Dict("result" => false, "filename" => "$fname", "errmsg" => "$err", "errnum"=>"$errnum")
         JLog.writetoLogfile("[errnum:$errnum] PgDBController.dataInsertFromCSV() at data insertion with $fname error : $err")
         return ret
     finally
@@ -677,13 +682,13 @@ function dropTable(tableName::Vector)
             execute(conn, drop_table_str)
         end
 
-        ret = json(Dict("result" => true, "tablename" => "$rettables", "message from Jetelina" => jmsg))
+        ret = Dict("result" => true, "tablename" => "$rettables", "message from Jetelina" => jmsg)
 
         # write to operationhistoryfile
         JLog.writetoOperationHistoryfile(string("drop ", rettables, " tables"))
     catch err
         errnum = JLog.getLogHash()
-        ret = json(Dict("result" => false, "tablename" => "$rettables", "errmsg" => "$err", "errnum"=>"$errnum"))
+        ret = Dict("result" => false, "tablename" => "$rettables", "errmsg" => "$err", "errnum"=>"$errnum")
         JLog.writetoLogfile("[errnum:$errnum] PgDBController.dropTable() with $rettables error : $err")
         return false, ret
     finally
@@ -715,14 +720,14 @@ function getColumns(tableName::String)
      """
     conn = open_connection()
     try
-        df = DataFrame(columntable(LibPQ.execute(conn, sql)))
+        df = DataFrame(columntable(execute(conn, sql)))
         cols = map(x -> x, names(df))
         select!(df, cols)
 
-        ret = json(Dict("result" => true, "tablename" => "$tableName", "Jetelina" => copy.(eachrow(df)), "message from Jetelina" => jmsg))
+        ret = Dict("result" => true, "tablename" => "$tableName", "Jetelina" => copy.(eachrow(df)), "message from Jetelina" => jmsg)
     catch err
         errnum = JLog.getLogHash()
-        ret = json(Dict("result" => false, "tablename" => "$tableName", "errmsg" => "$err", "errnum"=>"$errnum"))
+        ret = Dict("result" => false, "tablename" => "$tableName", "errmsg" => "$err", "errnum"=>"$errnum")
         JLog.writetoLogfile("[errnum:$errnum] PgDBController.getColumns() with $tableName error : $err")
     finally
         close_connection(conn)
@@ -796,7 +801,7 @@ function _executeApi(apino::String, sql_str::String)
 
     conn = open_connection()
     try
-        sql_ret = LibPQ.execute(conn, sql_str)
+        sql_ret = execute(conn, sql_str)
         #===
         	Tips:
         		case in insert/update/delete, we cannot see if it got success or not by .execute().
@@ -816,7 +821,7 @@ function _executeApi(apino::String, sql_str::String)
                 jmsg = string("data number over ", pagingnum, " you should set paging paramter in this SQL, it is not my business")
             end
 
-            ret = json(Dict("result" => true, "Jetelina" => copy.(eachrow(df)), "message from Jetelina" => jmsg))
+            ret = Dict("result" => true, "Jetelina" => copy.(eachrow(df)), "message from Jetelina" => jmsg)
         elseif startswith(apino, "ji")
             # insert
             if affected_ret == 0
@@ -824,7 +829,7 @@ function _executeApi(apino::String, sql_str::String)
                 jmsg = "looks happen something, it is not my fault."
             end
 
-            ret = json(Dict("result" => true, "Jetelina" => "[{}]", "message from Jetelina" => jmsg))
+            ret = Dict("result" => true, "Jetelina" => "[{}]", "message from Jetelina" => jmsg)
         else
             # update & delete
             if affected_ret == 0
@@ -832,11 +837,11 @@ function _executeApi(apino::String, sql_str::String)
                 jmsg = "there was not it, jt_id is correct?. no matter what it is not my business."
             end
 
-            ret = json(Dict("result" => true, "Jetelina" => "[{}]", "message from Jetelina" => jmsg))
+            ret = Dict("result" => true, "Jetelina" => "[{}]", "message from Jetelina" => jmsg)
         end
     catch err
         errnum = JLog.getLogHash()
-        ret = json(Dict("result" => false, "apino" => "$apino", "errmsg" => "$err", "errnum"=>"$errnum"))
+        ret = Dict("result" => false, "apino" => "$apino", "errmsg" => "$err", "errnum"=>"$errnum")
         JLog.writetoLogfile("[errnum:$errnum] PgDBController.executeApi() with $apino : $sql_str error : $err")
     finally
         # close the connection finally
@@ -880,7 +885,7 @@ function doSelect(sql::String, mode::String)
             exetime = []
             looptime = 10
             for loop in 1:looptime
-                stats = @timed z = LibPQ.execute(conn, sql)
+                stats = @timed z = execute(conn, sql)
                 push!(exetime, stats.time)
             end
 
@@ -903,20 +908,20 @@ function doSelect(sql::String, mode::String)
         		but it still has possibility in the case of direct import data to table by user hand. 
         		threfore this is to be written in Jetelina manual as a regulation.4
     	===#
-        #*		result = LibPQ.execute(conn, sql)
+        #*		result = execute(conn, sql)
         #*		vector_data = [convert(Vector,col) for col in Tables.columns(result)]
         #*		df = DataFrame(vector_data,:auto)
-        df = DataFrame(columntable(LibPQ.execute(conn, sql)))
+        df = DataFrame(columntable(execute(conn, sql)))
         jmsg::String = ""
 
         if parse(Int, j_config.JC["selectlimit"]) < nrow(df)
             dfmax::Integer = nrow(df)
             if !contains(sql, "limit")
                 sql = string(sql, " limit 10")
-                #*				result = LibPQ.execute(conn, sql)
+                #*				result = execute(conn, sql)
                 #*				vector_data = [convert(Vector,col) for col in Tables.columns(result)]
                 #*				df = DataFrame(vector_data,:auto)
-                df = DataFrame(columntable(LibPQ.execute(conn, sql)))
+                df = DataFrame(columntable(execute(conn, sql)))
                 jmsg = "this return is limited in 10 because the true result is $dfmax"
             end
         end
@@ -927,7 +932,7 @@ function doSelect(sql::String, mode::String)
             @info "-----------------------------------"
         end
 
-        return json(Dict("result" => true, "message from Jetelina" => jmsg, "Jetelina" => copy.(eachrow(df))))
+        return Dict("result" => true, "message from Jetelina" => jmsg, "Jetelina" => copy.(eachrow(df)))
     catch err
         JLog.writetoLogfile("PgDBController.doSelect() with $mode $sql error : $err")
         return false, err
@@ -950,12 +955,12 @@ function measureSqlPerformance()
     			I know it can use Df_JetelinaSqlList here, but wanna leave a evidence what sql are executed.
     			That's reason why JC["experimentsqllistfile"] file is opend here.
     	===#
-    sqlFile = getFileNameFromConfigPath(JC["experimentsqllistfile"])
+    sqlFile = JFiles.getFileNameFromDictionaryPath(j_config.JC["experimentsqllistfile"])
     if isfile(sqlFile)
-        sqlPerformanceFile = getFileNameFromConfigPath(JC["sqlperformancefile"])
+        sqlPerformanceFile = JFiles.getFileNameFromLogPath(j_config.JC["sqlperformancefile"])
 
         open(sqlPerformanceFile, "w") do f
-            println(f, string(JC["file_column_apino"], ',', JC["file_column_max"], ',', JC["file_column_min"], ',', JC["file_column_mean"]))
+            println(f, string(j_config.JC["file_column_apino"], ',', j_config.JC["file_column_max"], ',', j_config.JC["file_column_min"], ',', j_config.JC["file_column_mean"]))
             df = CSV.read(sqlFile, DataFrame)
             for i in 1:size(df, 1)
                 if startswith(df.apino[i], "js")
@@ -1037,11 +1042,11 @@ function userRegist(username::String)
     jmsg::String = string("compliment me!")
 
     if !checkTheRoll("usermanage")
-        return json(Dict("result" => false, "message from Jetelina" => "you cannot cheat me, you do not have the authority yet, sorry"))
+        return Dict("result" => false, "message from Jetelina" => "you cannot cheat me, you do not have the authority yet, sorry")
     else
         g = getUserData(username)
         if g["result"]
-            return json(Dict("result" => false, "message from Jetelina" => "already be in here with the same name"))
+            return Dict("result" => false, "message from Jetelina" => "already be in here with the same name")
         end
     end
 
@@ -1068,10 +1073,10 @@ function userRegist(username::String)
     try
         execute(conn, insert_basic_st)
 #        execute(conn, insert_additional_st)
-        ret = json(Dict("result" => true, "message from Jetelina" => jmsg))
+        ret = Dict("result" => true, "message from Jetelina" => jmsg)
     catch err
         errnum = JLog.getLogHash()
-        ret = json(Dict("result" => false, "username" => "$username", "errmsg" => "$err", "errnum"=>"$errnum"))
+        ret = Dict("result" => false, "username" => "$username", "errmsg" => "$err", "errnum"=>"$errnum")
         JLog.writetoLogfile("[errnum:$errnum] PgDBController.userRegist() with $username error : $err")
     finally
         close_connection(conn)
@@ -1129,7 +1134,7 @@ function chkUserExistence(s::String)
 
     conn = open_connection()
     try
-        df = DataFrame(columntable(LibPQ.execute(conn, sql)))
+        df = DataFrame(columntable(execute(conn, sql)))
         #==
         			Tips:
         				every expression is fine, but take care of the data type
@@ -1213,11 +1218,11 @@ function getUserInfoKeys(uid::Integer)
     """
     conn = open_connection()
     try
-        df = DataFrame(columntable(LibPQ.execute(conn, sql)))
-        ret = json(Dict("result" => true, "Jetelina" => copy.(eachrow(df)), "message from Jetelina" => jmsg))
+        df = DataFrame(columntable(execute(conn, sql)))
+        ret = Dict("result" => true, "Jetelina" => copy.(eachrow(df)), "message from Jetelina" => jmsg)
     catch err
         errnum = JLog.getLogHash()
-        ret = json(Dict("result" => false, "errmsg" => "$err", "errnum"=>"$errnum"))
+        ret = Dict("result" => false, "errmsg" => "$err", "errnum"=>"$errnum")
         JLog.writetoLogfile("[errnum:$errnum] PgDBController.getUserInfoKeys() with $s error : $err")
     finally
         close_connection(conn)
@@ -1255,20 +1260,20 @@ function refUserAttribute(uid::Integer, key::String, val, rettype::Integer)
     """
     conn = open_connection()
     try
-        df = DataFrame(columntable(LibPQ.execute(conn, sql)))
+        df = DataFrame(columntable(execute(conn, sql)))
         if 0 < nrow(df)
             # match the info
             result = true
         end
 
         if rettype == 0
-            ret = json(Dict("result" => result, "Jetelina" => copy.(eachrow(df)), "message from Jetelina" => jmsg))
+            ret = Dict("result" => result, "Jetelina" => copy.(eachrow(df)), "message from Jetelina" => jmsg)
         else
             ret = df
         end
     catch err
         errnum = JLog.getLogHash()
-        ret = json(Dict("result" => false, "errmsg" => "$err", "errnum"=>"$errnum"))
+        ret = Dict("result" => false, "errmsg" => "$err", "errnum"=>"$errnum")
         JLog.writetoLogfile("[errnum:$errnum] PgDBController.refUserAttribute() with user $uid $key->$val error : $err")
     finally
         close_connection(conn)
@@ -1324,10 +1329,10 @@ function updateUserInfo(uid::Integer, key::String, value)
 
         #		jmsg = """I have memorized your new $key, lucky knowing you more."""
         jmsg = "complement me."
-        ret = json(Dict("result" => true, "Jetelina" => "[{}]", "message from Jetelina" => jmsg))
+        ret = Dict("result" => true, "Jetelina" => "[{}]", "message from Jetelina" => jmsg)
     catch err
         errnum = JLog.getLogHash()
-        ret = json(Dict("result" => false, "errmsg" => "$err", "errnum"=>"$errnum"))
+        ret = Dict("result" => false, "errmsg" => "$err", "errnum"=>"$errnum")
         JLog.writetoLogfile("[errnum:$errnum] PgDBController.updateUserInfo() with user $uid $key->$value error : $err")
     finally
         close_connection(conn)
@@ -1356,20 +1361,20 @@ function refUserInfo(uid::Integer, key::String, rettype::Integer)
     """
     conn = open_connection()
     try
-        df = DataFrame(columntable(LibPQ.execute(conn, sql)))
+        df = DataFrame(columntable(execute(conn, sql)))
         if 0 < nrow(df)
             result = true
             jmsg = "complement me"
         end
 
         if rettype == 0
-            ret = json(Dict("result" => result, "Jetelina" => copy.(eachrow(df)), "message from Jetelina" => jmsg))
+            ret = Dict("result" => result, "Jetelina" => copy.(eachrow(df)), "message from Jetelina" => jmsg)
         else
             ret = df
         end
     catch err
         errnum = JLog.getLogHash()
-        ret = json(Dict("result" => false, "errmsg" => "$err", "errnum"=>"$errnum"))
+        ret = Dict("result" => false, "errmsg" => "$err", "errnum"=>"$errnum")
         JLog.writetoLogfile("[errnum:$errnum] PgDBController.refUserInfo() with user $uid $key error : $err")
     finally
         close_connection(conn)
@@ -1413,10 +1418,10 @@ function updateUserData(uid::Integer, key::String, value)
         execute(conn, sql)
 
         jmsg = """He he, you are counted up in me."""
-        ret = json(Dict("result" => true, "Jetelina" => "[{}]", "message from Jetelina" => jmsg))
+        ret = Dict("result" => true, "Jetelina" => "[{}]", "message from Jetelina" => jmsg)
     catch err
         errnum = JLog.getLogHash()
-        ret = json(Dict("result" => false, "errmsg" => "$err", "errnum"=>"$errnum"))
+        ret = Dict("result" => false, "errmsg" => "$err", "errnum"=>"$errnum")
         JLog.writetoLogfile("[errnum:$errnum] PgDBController.updateUserData() with user $uid $key->$value error : $err")
     finally
         close_connection(conn)
@@ -1447,7 +1452,7 @@ function updateUserLoginData(uid::Integer)
         	select cast(logindate as date) - cast(now() as date) from jetelina_user_table where user_id=$uid;
         """
 
-        df = DataFrame(columntable(LibPQ.execute(conn, complogindate)))
+        df = DataFrame(columntable(execute(conn, complogindate)))
         if !ismissing(df[:, 1][1])
             if df[:, 1][1] == 0
                 # update only logindate because multi login at same date
@@ -1512,10 +1517,10 @@ function deleteUserAccount(uid::Integer)
         execute(conn, sql)
 
         jmsg = """See you someday"""
-        ret = json(Dict("result" => true, "Jetelina" => "[{}]", "message from Jetelina" => jmsg))
+        ret = Dict("result" => true, "Jetelina" => "[{}]", "message from Jetelina" => jmsg)
     catch err
         errnum = JLog.getLogHash()
-        ret = json(Dict("result" => false, "errmsg" => "$err", "errnum"=>"$errnum"))
+        ret = Dict("result" => false, "errmsg" => "$err", "errnum"=>"$errnum")
         JLog.writetoLogfile("[errnum:$errnum] PgDBController.deleteUserAccount() with user $uid error : $err")
     finally
         close_connection(conn)
@@ -1550,7 +1555,7 @@ function checkTheRoll(roll::String)
     """
     conn = open_connection()
     try
-        df = DataFrame(columntable(LibPQ.execute(conn, sql)))
+        df = DataFrame(columntable(execute(conn, sql)))
         if !ismissing(df[:, :generation][1]) && !ismissing(df[:, :logincount][1])
             generation = df[:, :generation][1]
             logincount = df[:, :logincount][1]
@@ -1734,11 +1739,11 @@ function mig_getTableList()
 
     try
         tlist = PgMigration.getTableList(conn)
-        return json(Dict("result" => true, "Jetelina" => copy.(eachrow(reverse(tlist)))))
+        return Dict("result" => true, "Jetelina" => copy.(eachrow(reverse(tlist))))
     catch err
         ret = false
         errnum = JLog.getLogHash()
-        ret = json(Dict("result" => false, "filename" => "$fname", "errmsg" => "$err", "errnum"=>"$errnum"))
+        ret = Dict("result" => false, "filename" => "$fname", "errmsg" => "$err", "errnum"=>"$errnum")
         JLog.writetoLogfile("[errnum:$errnum] PgDBController.mig_getTableList() error : $err")
         return ret
     finally
@@ -1813,10 +1818,10 @@ function mig_execute_migration(tablelist::Vector)
 
         if procedureflg
             jmsg = "complement me."
-            ret = json(Dict("result" => true, "Jetelina" => "[{}]", "message from Jetelina" => jmsg))
+            ret = Dict("result" => true, "Jetelina" => "[{}]", "message from Jetelina" => jmsg)
         else
             jmsg = "someting wrong"
-            ret = json(Dict("result" => false, "Jetelina" => "[{}]", "message from Jetelina" => jmsg))
+            ret = Dict("result" => false, "Jetelina" => "[{}]", "message from Jetelina" => jmsg)
         end
 
         # write to operationhistoryfile
@@ -1824,7 +1829,7 @@ function mig_execute_migration(tablelist::Vector)
     catch err
         errnum = JLog.getLogHash()
         JLog.writetoLogfile("[errnum:$errnum] PgDBController.mig_execute_migration() error : $err")
-        ret = json(Dict("result" => false, "errmsg" => "$err", "errnum"=>"$errnum"))
+        ret = Dict("result" => false, "errmsg" => "$err", "errnum"=>"$errnum")
         result = false
     finally
         close_connection(conn)
@@ -1890,14 +1895,14 @@ function mig_revert_migration(tablelist::Vector)
             ret = PgMigration.revert_migration(conn, tablelist[i])
         end
 
-        ret = json(Dict("result" => true, "Jetelina" => "[{}]", "message from Jetelina" => jmsg))
+        ret = Dict("result" => true, "Jetelina" => "[{}]", "message from Jetelina" => jmsg)
 
         # write to operationhistoryfile
         JLog.writetoOperationHistoryfile(string("revert ", tablelist, " tables"))
     catch err
         errnum = JLog.getLogHash()
         JLog.writetoLogfile("[errnum:$errnum] PgDBController.mig_revert_migration() error : $err")
-        ret = json(Dict("result" => false, "errmsg" => "$err", "errnum"=>"$errnum"))
+        ret = Dict("result" => false, "errmsg" => "$err", "errnum"=>"$errnum")
         result = false
     finally
         close_connection(conn)
@@ -1970,10 +1975,10 @@ function recreateApis(tablelist::Vector)
 
         if procedureflg
             jmsg = "complement me."
-            ret = json(Dict("result" => true, "Jetelina" => updatedapino, "message from Jetelina" => jmsg))
+            ret = Dict("result" => true, "Jetelina" => updatedapino, "message from Jetelina" => jmsg)
         else
             jmsg = "someting wrong"
-            ret = json(Dict("result" => false, "Jetelina" => "[{}]", "message from Jetelina" => jmsg))
+            ret = Dict("result" => false, "Jetelina" => "[{}]", "message from Jetelina" => jmsg)
         end
 
         # write to operationhistoryfile
@@ -1981,7 +1986,7 @@ function recreateApis(tablelist::Vector)
     catch err
         errnum = JLog.getLogHash()
         JLog.writetoLogfile("[errnum:$errnum] PgDBController.recreateApis() error : $err")
-        ret = json(Dict("result" => false, "errmsg" => "$err", "errnum"=>"$errnum"))
+        ret = Dict("result" => false, "errmsg" => "$err", "errnum"=>"$errnum")
         result = false
     finally
         close_connection(conn)

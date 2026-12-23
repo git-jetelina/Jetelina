@@ -14,10 +14,9 @@ functions
 """
 module PgMigration
 
-#using Genie, Genie.Renderer, Genie.Renderer.Json
 using CSV, LibPQ, DataFrames, IterTools, Tables, Dates
-using Jetelina.JFiles, Jetelina.JLog, Jetelina.InitApiSqlListManager.ApiSqlListManager, Jetelina.JMessage, Jetelina.JSession
-import Jetelina.InitConfigManager.ConfigManager as j_config
+using Jetelina.JFiles, Jetelina.JLog, Jetelina.ApiSqlListManager, Jetelina.JMessage, Jetelina.JSession
+import Jetelina.ConfigManager as j_config
 
 JMessage.showModuleInCompiling(@__MODULE__)
 
@@ -45,7 +44,7 @@ function getTableList(conn)
             select * from $tablename
         """
 
-        dff = DataFrame(columntable(LibPQ.execute(conn, selectStr)))
+        dff = DataFrame(columntable(execute(conn, selectStr)))
         if 0<=size(dff)[1]            
             if targetcolumnaname ∉ names(dff)
                 isjdf = false
@@ -59,7 +58,7 @@ function getTableList(conn)
     # Fixing as 'public' in schemaname. This is the protocol.
     table_str = """select tablename from pg_tables where schemaname='public'"""
     try
-        df = DataFrame(columntable(LibPQ.execute(conn, table_str)))
+        df = DataFrame(columntable(execute(conn, table_str)))
         # do not include usertable and ivm table in the return
         DataFrames.filter!(row -> row.tablename != "jetelina_user_table" && row.tablename ∉ Df_JsJvList[!,:jv] , df)
         #===
@@ -110,7 +109,7 @@ function execute_migration(conn, tablearray::Vector)
             addjtid::String = """alter table $tn add column $jtid serial primary key"""
             addjtdelflg::String = """alter table $tn add column $delflg integer;alter table $tn alter column $delflg set default 0;update $tn set $delflg = 0"""
 
-            LibPQ.execute(conn, """$addjtid;$addjtdelflg""")
+            execute(conn, """$addjtid;$addjtdelflg""")
         end
 
     catch err
@@ -156,7 +155,7 @@ function collect_columns_data(conn, tablename::String, type::Integer)
     """
 
     try
-        dd = LibPQ.execute(conn, selectStr)
+        dd = execute(conn, selectStr)
         df = DataFrame(columntable(dd))
         #===
             Tips:
@@ -203,7 +202,7 @@ function revert_migration(conn, tableName::String)
     deldelflg::String = """alter table $tableName drop column $delflg"""
 
     try
-        LibPQ.execute(conn, """$deljtid;$deldelflg""")
+        execute(conn, """$deljtid;$deldelflg""")
     catch err
         ret = false
         JLog.writetoLogfile("PgMigration.revert_migration() error: $err")
@@ -254,7 +253,7 @@ function createDummyTable(conn, type::String)
     """
 
     try
-        LibPQ.execute(conn, createStr)
+        execute(conn, createStr)
     catch err
         @info "PgMigration.createDummyTable() error:: $err"
         result = false
@@ -280,7 +279,7 @@ function dropDummyTable(conn)
     """
 
     try
-        LibPQ.execute(conn, dropStr)
+        execute(conn, dropStr)
     catch err
         @info "PgMigration.dropDummyTable() error:: $err"
         result = false
@@ -325,7 +324,7 @@ function dumdatainsert(conn, type::String)
     """
 
     try
-        LibPQ.execute(conn, insertStr)
+        execute(conn, insertStr)
     catch err
         @info "PgMigration.dumdatainsert() error:: $err"
         result = false
@@ -347,7 +346,7 @@ function selectDummyTable(conn,colname::String)
     """
 
     try
-        df = DataFrame(columntable(LibPQ.execute(conn, selectStr)))
+        df = DataFrame(columntable(execute(conn, selectStr)))
         @info string(colname," -> ", df)
     catch err
         @info "PgMigration.selectDummyTable() error:: $err"
@@ -370,8 +369,8 @@ function columntypeofDummyTable(conn)
     """
 
     try
-        dd = LibPQ.execute(conn, selectStr)
-#        df = DataFrame(columntable(LibPQ.execute(conn, selectStr)))
+        dd = execute(conn, selectStr)
+#        df = DataFrame(columntable(execute(conn, selectStr)))
         df = DataFrame(columntable(dd))
         columns = names(df)
         @info column_type = nonmissingtype.(eltype.(eachcol(df)))

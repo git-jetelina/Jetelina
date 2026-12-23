@@ -16,12 +16,22 @@ functions
 module PgTestDBController
 
 using CSV, LibPQ, DataFrames, IterTools, Tables
-using Jetelina.JFiles, Jetelina.JLog, Jetelina.JMessage, Jetelina.InitApiSqlListManager.ApiSqlListManager
-import Jetelina.InitConfigManager.ConfigManager as j_config
+using Jetelina.JFiles, Jetelina.JLog, Jetelina.JMessage, Jetelina.ApiSqlListManager, Jetelina.PgDBController
+import Jetelina.ConfigManager as j_config
 
 JMessage.showModuleInCompiling(@__MODULE__)
 
-export measureSqlPerformance
+export measureSqlPerformance, execute
+
+"""
+   Attention: in SQLAnalyer.jl, wanna to make clear which database is accessing. so execute() is defined here clearly.
+              e.g.
+                 in SQLAnalyer.Jl
+                    PgDBController.execute(conn, dbdrop)
+                    or
+                    PgTestDBController.execute(conn, dbdrop)
+"""
+const execute = LibPQ.execute
 
 """
 function open_connection()
@@ -33,7 +43,7 @@ function open_connection()
 - return: LibPQ.Connection object    
 """
 function open_connection()
-	con_str = string("host='", j_config.JC["host"],
+	con_str = string("host='", j_config.JC["pg_host"],
 		"' port='", j_config.JC["pg_port"],
 		"' user='", j_config.JC["pg_user"],
 		"' password='", j_config.JC["pg_password"],
@@ -74,7 +84,7 @@ function doSelect(sql::String)
 		exetime = []
 		looptime = 10
 		for loop in 1:looptime
-			stats = @timed z = LibPQ.execute(conn, sql)
+			stats = @timed z = execute(conn, sql)
 			push!(exetime, stats.time)
 		end
 
@@ -104,9 +114,9 @@ function measureSqlPerformance()
 			I know it can use Df_JetelinaSqlList here, but wanna leave a evidence what sql are executed.
 			That's reason why JC["experimentsqllistfile"] file is opend here.
 	===#
-	sqlFile = JFiles.getFileNameFromConfigPath(j_config.JC["experimentsqllistfile"])
+	sqlFile = JFiles.getFileNameFromDictionaryPath(j_config.JC["experimentsqllistfile"])
 	if isfile(sqlFile)
-		sqlPerformanceFile = JFiles.getFileNameFromConfigPath(string(j_config.JC["sqlperformancefile"], ".test"))
+		sqlPerformanceFile = JFiles.getFileNameFromLogPath(string(j_config.JC["sqlperformancefile"], ".test"))
 		open(sqlPerformanceFile, "w") do f
 			println(f, string(j_config.JC["file_column_apino"], ',', j_config.JC["file_column_max"], ',', j_config.JC["file_column_min"], ',', j_config.JC["file_column_mean"]))
 			df = CSV.read(sqlFile, DataFrame)
