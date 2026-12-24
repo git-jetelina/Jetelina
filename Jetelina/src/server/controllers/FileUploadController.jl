@@ -8,14 +8,14 @@ Description:
 
 functions
 	read(csvfname::String) read csv file, then insert the csv data into DB.
-	fup() upload the csv file from fileuplaod.html.
+	fup(req::HTTP.Request) upload the csv file from fileupload.html.
 """
 module FileUploadController
 
-using Genie, Genie.Requests
+using HTTP
 using CSV, DataFrames
-using Jetelina.JLog, Jetelina.DBDataController, Jetelina.JMessage
-import Jetelina.InitConfigManager.ConfigManager as j_config
+using Jetelina.JFiles, Jetelina.JLog, Jetelina.DBDataController, Jetelina.JMessage
+import Jetelina.ConfigManager as j_config
 
 JMessage.showModuleInCompiling(@__MODULE__)
 
@@ -37,23 +37,32 @@ function read(csvfname::String)
 end
 
 """
-function fup()
+function fup(req::HTTP.Request)
 
-	upload the csv file from fileuplaod.html.
-	caution: ':upfile'(html tag id) is depend on fileupload.html
+	upload the csv file from fileupload.html.
+	caution: 'upfile'(html tag name) is depend on fileupload.html
+
+# Arguments
+- `req::HTTP.Request`: incoming HTTP multipart request
+- return: Dict or String result
 """
-function fup()
-    if infilespayload(:upfile)
+function fup(req::HTTP.Request)
+    multiparts = HTTP.parse_multipart_form(req)
+    if !isnothing(multiparts) && !isempty(multiparts)
         csvfilename = ""
-        files = Genie.Requests.filespayload()
-        for f in files
-            csvfilename = joinpath(@__DIR__, j_config.JC["fileuploadpath"], f[2].name)
-            write(csvfilename, f[2].data)
+        for part in multiparts
+            if part.name == "upfile" && !isempty(part.filename)
+                csvfilename = JFiles.getFileNameFromRepoPath(part.filename)
+                write(csvfilename, take!(part.data))
+            end
         end
 
-        read(csvfilename)
-    else
-        "No file uploaded"
+        if !isempty(csvfilename)
+            return read(csvfilename)
+        end
     end
+
+    return Dict("result" => false, "message from Jetelina" => "No file uploaded")
 end
+
 end

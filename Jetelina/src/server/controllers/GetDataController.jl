@@ -24,15 +24,13 @@ functions
 """
 module GetDataController
 
-using Genie, Genie.Requests, Genie.Renderer.Json, DataFrames, Dates, JSON
-using Jetelina.JFiles, Jetelina.JLog, Jetelina.InitApiSqlListManager.ApiSqlListManager, Jetelina.DBDataController, Jetelina.JMessage, Jetelina.JSession
-import Jetelina.InitConfigManager.ConfigManager as j_config
+using DataFrames, Dates, JSON
+using Jetelina.JFiles, Jetelina.JLog, Jetelina.ApiSqlListManager, Jetelina.DBDataController, Jetelina.JMessage, Jetelina.JSession, Jetelina.Jtest
+import Jetelina.ConfigManager as j_config
 
 JMessage.showModuleInCompiling(@__MODULE__)
 
 export logout, getTableList, getTableCombiVsAccessRelationData, getPerformanceRealData, getPerformanceTestData, checkExistImproveApiFile, getSuggestionData, getApiList, getConfigHistory, getOperationHistory, getWorkingDBList, mig_getTableList
-
-include("tests/Jtest.jl")
 
 """
 function logout()
@@ -304,13 +302,13 @@ function getApiList()
 					ApiSql...readSql...()[2] contains dataframe list if [] is true, in the case of false is nothing.
 		===#
 		if 0 < nrow(ApiSqlListManager.Df_JetelinaSqlList)
-			return Genie.Renderer.Json.json(Dict("result" => true, "Jetelina" => copy.(eachrow(reverse(ApiSqlListManager.Df_JetelinaSqlList)))))
+			return Dict("result" => true, "Jetelina" => copy.(eachrow(reverse(ApiSqlListManager.Df_JetelinaSqlList))))
 		else
 			# not found SQL list
-			return Genie.Renderer.Json.json(Dict("result" => false, "Jetelina" => "[{}]", "errmsg" => "Oops! there is no api list data"))
+			return Dict("result" => false, "Jetelina" => "[{}]", "errmsg" => "Oops! there is no api list data")
 		end
 	else
-		return Genie.Renderer.Json.json(Dict("result" => false, "Jetelina" => "[{}]", "errmsg" => "Oops! there is no api list data"))
+		return Dict("result" => false, "Jetelina" => "[{}]", "errmsg" => "Oops! there is no api list data")
 	end
 end
 """
@@ -400,9 +398,9 @@ function getWorkingDBList()
 		mongodb = j_config.JC["mongodb_work"]
 
 		df = DataFrame("postgres" => postgres, "pgivm" => pgivm, "mysql" => mysql, "redis" => redis, "mongodb" => mongodb)
-		return Genie.Renderer.Json.json(Dict("result" => true, "Jetelina" => copy.(eachrow(df))))
+		return Dict("result" => true, "Jetelina" => copy.(eachrow(df)))
 	else
-		return Genie.Renderer.Json.json(Dict("result" => false, "Jetelina" => "[{}]"))
+		return Dict("result" => false, "Jetelina" => "[{}]")
 	end
 end
 """

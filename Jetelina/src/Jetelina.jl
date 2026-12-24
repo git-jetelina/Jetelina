@@ -56,7 +56,7 @@ include("engine/db_adapters/mongo/MonSQLSentenceManager.jl")
 include("engine/db_adapters/mongo/MonDBController.jl")
 
 #===
-  3. Core Engine Layer: SQL analysis, DB execution, E5 inference, and timers
+  3. Core Engine Layer: SQL analysis, DB execution, E5 inference, and timers... and test
 ===#
 include("engine/SQLAnalyzer.jl")
 include("engine/ApiSqlListManager.jl")
@@ -64,6 +64,7 @@ include("engine/ApiAccessCounter.jl")
 include("engine/DBDataController.jl")
 include("engine/JAiE5ChatController.jl")
 include("engine/JTimer.jl")
+include("engine/Jtest.jl")
 
 #===
   4. Web & Server Layer: HTTP.jl router, session management, and controllers
