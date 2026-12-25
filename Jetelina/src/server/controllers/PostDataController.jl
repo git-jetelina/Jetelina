@@ -7,49 +7,56 @@ Description:
 	all controll for poting data from clients
 
 functions
-	initialDb() the first database setting to Jetelina. this is the initialize of all. once in a life.
-	initialUser() register the first users into jetelina_user_table. once in a life.
-	getConfigData()	get a configuration parameter data ordered by posting data.
-	handleApipostdata() execute ordered API by posting data.
-	createApi()  create API and SQL select sentence from posting data.
-	getColumns()  get ordered tables's columns with json style.ordered table name is posted as the name 'tablename' in jsonpayload().
-	deleteTable()  delete table by ordering. this function calls DBDataController.dropTable(tableName,stichwort), so 'delete' meaning is really 'drop'.ordered table name is posted as the name 'tablename' in jsonpayload().
-	userRegist() register a new user
-	login()  login procedure.user's login account is posted as the name 'username' in jsonpayload().
-	getUserInfoKeys()  get "user_info" column key data.
-	refUserAttribute() refer the user attribute after login().
-	refUserInfo()	refer the user_info
-	updateUserInfo() update user information data
-	updateUserData() update user data
-	updateUserLoginData() update user login data like logincount,logindate,.....
-	deleteUserAccount() delete user account from jetelina_user_table
-	deleteApi()  delete api by ordering from JC["sqllistfile"] file, then refresh the DataFrame.
-	configParamUpdate()	update configuration parameter
-	getRelatedTableApi() get the list of relational with 'table' or 'api'
-	searchErrorLog() searching orderd log as 'errnum' in log file
-	prepareDbEnvironment() database connection checking, and initializing database if needed
-	getApiExecutionSpeed()	get api execution speed data.
+	initialDb(payload::Dict) the first database setting to Jetelina. this is the initialize of all. once in a life.
+	initialUser(payload::Dict) register the first users into jetelina_user_table. once in a life.
+	getConfigData(payload::Dict) get a configuration parameter data ordered by posting data.
+	handleApipostdata(payload::Dict) execute ordered API by posting data.
+	createApi(payload::Dict) create API and SQL select sentence from posting data.
+	getColumns(payload::Dict) get ordered tables's columns.
+	deleteTable(payload::Dict) delete table by ordering.
+	userRegist(payload::Dict) register a new user.
+	login(payload::Dict) login procedure.
+	getUserInfoKeys(payload::Dict) get "user_info" column key data.
+	refUserAttribute(payload::Dict) refer the user attribute after login().
+	refUserInfo(payload::Dict) refer the user_info.
+	updateUserInfo(payload::Dict) update user information data.
+	updateUserData(payload::Dict) update user data.
+	updateUserLoginData(payload::Dict) update user login data like logincount,logindate,.....
+	deleteUserAccount(payload::Dict) delete user account from jetelina_user_table.
+	deleteApi(payload::Dict) delete api by ordering from JC["sqllistfile"] file, then refresh the DataFrame.
+	configParamUpdate(payload::Dict) update configuration parameter.
+	getRelatedTableApi(payload::Dict) get the list of relational with 'table' or 'api'.
+	switchDB(payload::Dict) switching user handle database.
+	searchErrorLog(payload::Dict) searching orderd log as 'errnum' in log file.
+	prepareDbEnvironment(payload::Dict) database connection checking, and initializing database if needed.
+	getApiExecutionSpeed(payload::Dict) get api execution speed data.
+	getAiChatCommand(payload::Dict) get AI chat command ID and score.
+	execTableMigration(payload::Dict) execute migration not-Jetelina table to Jetelina table.
+	revertTableMigration(payload::Dict) revert migration Jetelina table to not-Jetelina table.
 """
 module PostDataController
 
-using Genie, Genie.Requests, Genie.Renderer.Json, DataFrames, CSV
-using Jetelina.JFiles, Jetelina.JLog, Jetelina.InitApiSqlListManager.ApiSqlListManager, Jetelina.DBDataController, Jetelina.JMessage, Jetelina.JSession, Jetelina.JAiE5ChatController
-import Jetelina.InitConfigManager.ConfigManager as j_config
+using DataFrames, CSV
+using Jetelina.JFiles, Jetelina.JLog, Jetelina.ApiSqlListManager, Jetelina.DBDataController, Jetelina.JMessage, Jetelina.JSession, Jetelina.JAiE5ChatController
+import Jetelina.ConfigManager as j_config
 
 JMessage.showModuleInCompiling(@__MODULE__)
 
 export initialDb, initialUser, getConfigData, handleApipostdata, createApi, getColumns, deleteTable, userRegist, login, getUserInfoKeys, refUserAttribute, refUserInfo, updateUserInfo,
-    updateUserData, updateUserLoginData, deleteUserAccount, deleteApi, configParamUpdate, searchErrorLog, prepareDbEnvironment, getApiExecutionSpeed
+    updateUserData, updateUserLoginData, deleteUserAccount, deleteApi, configParamUpdate, searchErrorLog, prepareDbEnvironment, getApiExecutionSpeed, getRelatedTableApi, switchDB, getAiChatCommand, execTableMigration, revertTableMigration
 
 """
-	function initialDb() 
+	function initialDb(payload::Dict)
 		
 		the first database setting to Jetelina. this is the initialize of all. once in a life.
+
+# Arguments
+- payload::Dict: passed http data
 """
-function initialDb()
-    db::String = jsonpayload("jetelinadb")
+function initialDb(payload::Dict)
+    db::String = payload["jetelinadb"]
     mode::String = "init"
-    param = jsonpayload()
+    param = payload
     flg::Bool = false
 
     #===
@@ -69,16 +76,19 @@ function initialDb()
         flg = true
     end
 
-    return json(Dict("result" => flg, "Jetelina" => "[{}]"))
+    return Dict("result" => flg, "Jetelina" => "[{}]")
 end
 """
-	function initialUser() 
+	function initialUser(payload::Dict) 
 		
 		register the first users into jetelina_user_table. once in a life.
+
+# Arguments
+- payload::Dict: passed http data
 """
-function initialUser()
+function initialUser(payload::Dict)
     ret = ""
-    users = jsonpayload("users")
+    users = payload["users"]
 
     if !isnothing(users)
         for un in users
@@ -89,49 +99,52 @@ function initialUser()
     return ret
 end
 """
-function getConfigData()
+function getConfigData(payload::Dict)
 
 	get a configuration parameter data ordered by posting data.
 
 # Arguments
+- payload::Dict: passed http data
 - return: json data including ordered a configuration if there were. ex. {"result":true,"logfile":"log.txt"}
 """
-function getConfigData()
-    d = jsonpayload("param")
+function getConfigData(payload::Dict)
+    d = payload["param"]
 
     if !isnothing(j_config.JC[d])
-        return json(Dict("result" => true, d => j_config.JC[d]))
+        return Dict("result" => true, d => j_config.JC[d])
     else
-        return json(Dict("result" => false))
+        return Dict("result" => false)
     end
 end
 
 """
-function handleApipostdata()
+function handleApipostdata(payload::Dict)
 
 	execute ordered API by posting data.
 
 # Arguments
+- payload::Dict: passed http data
 - return: insert/update/delete -> true/false
 		  select               -> json format data
 		  error                -> false
 """
-function handleApipostdata()
-    return DBDataController.executeApi(jsonpayload())
+function handleApipostdata(payload::Dict)
+    return DBDataController.executeApi(payload)
 end
 """
-function createApi()
+function createApi(payload::Dict)
 
 	create API and SQL select sentence from posting data.
 
 # Arguments
+- payload::Dict: passed http data
 - return: this sql is already existing -> json {"resembled":true}
 		  new sql then success to append it to  -> json {"apino":"<something no>"}
 					   fail to append it to     -> false
 """
-function createApi()
+function createApi(payload::Dict)
     if !isnothing(JSession.get())
-        mode = jsonpayload("mode")
+        mode = payload["mode"]
         #===
         			Tips:
         				expect mode is "" or "pre".
@@ -142,21 +155,24 @@ function createApi()
             mode = "ok"
         end
 
-        return DBDataController.createApiSelectSentence(jsonpayload(), mode)
+        return DBDataController.createApiSelectSentence(payload, mode)
     else
         return nothing
     end
 end
 """
-function getColumns()
+function getColumns(payload::Dict)
 
 	get ordered tables's columns with json style.
-	ordered table name is posted as the name 'tablename' in jsonpayload().
+	ordered table name is posted as the name 'tablename' in payload.
+
+# Arguments
+- payload::Dict: passed http data
 """
-function getColumns()
+function getColumns(payload::Dict)
     if !isnothing(JSession.get())
         ret = ""
-        tableName = jsonpayload("tablename")
+        tableName = payload["tablename"]
         if !isnothing(tableName)
             ret = DBDataController.getColumns(tableName)
         end
@@ -167,16 +183,19 @@ function getColumns()
     end
 end
 """
-function deleteTable()
+function deleteTable(payload::Dict)
 
 	delete table by ordering. this function calls DBDataController.dropTable(tableName,stichwort), so 'delete' meaning is really 'drop'.
-	ordered table name is posted as the name 'tablename' in jsonpayload().
+	ordered table name is posted as the name 'tablename' in payload.
+
+# Arguments
+- payload::Dict: passed http data
 """
-function deleteTable()
+function deleteTable(payload::Dict)
     if !isnothing(JSession.get())
         ret = ""
-        tableName::Vector = jsonpayload("tablename")
-        stichwort::String = jsonpayload("pass")
+        tableName::Vector = payload["tablename"]
+        stichwort::String = payload["pass"]
         if !isnothing(tableName)
             ret = DBDataController.dropTable(tableName, stichwort)
         end
@@ -187,17 +206,18 @@ function deleteTable()
     end
 end
 """
-function userRegist()
+function userRegist(payload::Dict)
 
 	register a new user
 
 # Arguments
+- payload::Dict: passed http data
 - return::boolean: success->true  fail->false        
 """
-function userRegist()
+function userRegist(payload::Dict)
     if !isnothing(JSession.get())
         ret = ""
-        username = jsonpayload("username")
+        username = payload["username"]
         if !isnothing(username)
             ret = DBDataController.userRegist(username)
         end
@@ -208,14 +228,17 @@ function userRegist()
     end
 end
 """
-function login()
+function login(payload::Dict)
 
 	login procedure. just checking the existence here.
-	user's login account is posted as the name 'username' in jsonpayload().
+	user's login account is posted as the name 'username' in payload.
+
+# Arguments
+- payload::Dict: passed http data
 """
-function login()
+function login(payload::Dict)
     ret = ""
-    userName = jsonpayload("username")
+    userName = payload["username"]
     if !isnothing(userName)
         ret = DBDataController.chkUserExistence(userName)
     end
@@ -254,19 +277,20 @@ function login()
         end
     end
 
-    return json(ret)
+    return ret
 end
 """
-function getUserInfoKeys()
+function getUserInfoKeys(payload::Dict)
 
 	get "user_info" column key data.
 
 # Arguments
+- payload::Dict: passed http data
 - return: ture/false in json form
 """
-function getUserInfoKeys()
+function getUserInfoKeys(payload::Dict)
     ret = ""
-    uid = jsonpayload("uid")
+    uid = payload["uid"]
     if !isnothing(uid)
         ret = DBDataController.getUserInfoKeys(uid)
     end
@@ -275,19 +299,20 @@ function getUserInfoKeys()
 end
 
 """
-function refUserAttribute()
+function refUserAttribute(payload::Dict)
 
 	refer the user attribute after login().
 	the user is not autherized here yet.
 
 # Arguments
+- payload::Dict: passed http data
 - return: ture/false in json form
 """
-function refUserAttribute()
+function refUserAttribute(payload::Dict)
     ret = ""
-    uid = jsonpayload("uid")
-    key = jsonpayload("key")
-    val = jsonpayload("val")
+    uid = payload["uid"]
+    key = payload["key"]
+    val = payload["val"]
     if !isnothing(uid) && !isnothing(key) && !isnothing(val)
         ret = DBDataController.refUserAttribute(uid, key, val)
     end
@@ -295,18 +320,19 @@ function refUserAttribute()
     return ret
 end
 """
-function updateUserInfo()
+function updateUserInfo(payload::Dict)
 
 	update user information data
 
 # Arguments
+- payload::Dict: passed http data
 - return: ture/false in json form
 """
-function updateUserInfo()
+function updateUserInfo(payload::Dict)
     ret = ""
-    uid = jsonpayload("uid")
-    key = jsonpayload("key")
-    val = jsonpayload("val")
+    uid = payload["uid"]
+    key = payload["key"]
+    val = payload["val"]
     if !isnothing(uid) && !isnothing(key) && !isnothing(val)
         ret = DBDataController.updateUserInfo(uid, key, val)
     end
@@ -314,17 +340,18 @@ function updateUserInfo()
     return ret
 end
 """
-function refUserInfo()
+function refUserInfo(payload::Dict)
 
 	refer the user_info
 
 # Arguments
+- payload::Dict: passed http data
 - return: ture/false in json form
 """
-function refUserInfo()
+function refUserInfo(payload::Dict)
     ret = ""
-    uid = jsonpayload("uid")
-    key = jsonpayload("key")
+    uid = payload["uid"]
+    key = payload["key"]
     if !isnothing(uid) && !isnothing(key)
         rettype = 0 # expect json type
         ret = DBDataController.refUserInfo(uid, key, rettype)
@@ -333,19 +360,20 @@ function refUserInfo()
     return ret
 end
 """
-function updateUserData()
+function updateUserData(payload::Dict)
 
 	update user data
 	this function can use for simple column form, I mean not for jsonb column.
 
 # Arguments
+- payload::Dict: passed http data
 - return: ture/false in json form
 """
-function updateUserData()
+function updateUserData(payload::Dict)
     ret = ""
-    uid = jsonpayload("uid")
-    key = jsonpayload("key")
-    val = jsonpayload("val")
+    uid = payload["uid"]
+    key = payload["key"]
+    val = payload["val"]
     if !isnothing(uid) && !isnothing(key) && !isnothing(val)
         ret = DBDataController.updateUserData(uid, key, val)
     end
@@ -353,16 +381,17 @@ function updateUserData()
     return ret
 end
 """
-function updateUserLoginData()
+function updateUserLoginData(payload::Dict)
 
 	update user login data like logincount,logindate,.....
 
 # Arguments
+- payload::Dict: passed http data
 - return: ture/false in json form
 """
-function updateUserLoginData()
+function updateUserLoginData(payload::Dict)
     ret = ""
-    uid = jsonpayload("uid")
+    uid = payload["uid"]
     if !isnothing(uid)
         ret = DBDataController.updateUserLoginData(uid)
     end
@@ -370,17 +399,18 @@ function updateUserLoginData()
     return ret
 end
 """
-function deleteUserAccount()
+function deleteUserAccount(payload::Dict)
 
 	delete user account from jetelina_user_table
 
 # Arguments
+- payload::Dict: passed http data
 - return: true/false in json form
 """
-function deleteUserAccount()
+function deleteUserAccount(payload::Dict)
     if !isnothing(JSession.get())
         ret = ""
-        uid = jsonpayload("uid")
+        uid = payload["uid"]
         if !isnothing(uid)
             ret = DBDataController.deleteUserAccount(uid)
         end
@@ -391,14 +421,17 @@ function deleteUserAccount()
     end
 end
 """
-function _addJetelinaWords()
+function _addJetelinaWords(payload::Dict)
 
 	expected keeping a private func.
 	this should not open to all users.
+
+# Arguments
+- payload::Dict: passed http data
 """
-function _addJetelinaWords()
-    newwords = jsonpayload("sayjetelina")
-    arr = jsonpayload("arr")
+function _addJetelinaWords(payload::Dict)
+    newwords = payload["sayjetelina"]
+    arr = payload["arr"]
 
     # adding scenario
     scenarioFile = JFiles.getJsFileNameFromPublicPath("scenario.js")
@@ -430,42 +463,44 @@ function _addJetelinaWords()
     return true
 end
 """
-function deleteApi()
+function deleteApi(payload::Dict)
 
 	delete api by ordering from JC["sqllistfile"] file, then refresh the DataFrame.
 
 # Arguments
+- payload::Dict: passed http data
 - return: ture/false in json form	
 """
-function deleteApi()
-    apis::Vector = jsonpayload("apino")
-    stichwort = jsonpayload("pass")
+function deleteApi(payload::Dict)
+    apis::Vector = payload["apino"]
+    stichwort = payload["pass"]
     jmsg::String = string("compliment me!")
     retapis::String = join(apis, ",") # ["a","b"] -> "a,b" oh ＼(^o^)／
     ret = ""
 
     if DBDataController.refStichWort(stichwort)
         if (ApiSqlListManager.deleteApiFromList(apis))
-            ret = json(Dict("result" => true, "apiname" => "$retapis", "message from Jetelina" => jmsg))
+            ret = Dict("result" => true, "apiname" => "$retapis", "message from Jetelina" => jmsg)
         else
-            ret = json(Dict("result" => false, "apiname" => "$retapis", "errmsg" => "Oh my, failed the deleting. Type 'show error' to show somethin' if you're lucky."))
+            ret = Dict("result" => false, "apiname" => "$retapis", "errmsg" => "Oh my, failed the deleting. Type 'show error' to show somethin' if you're lucky.")
         end
     else
-        ret = json(Dict("result" => false, "message from Jetelina" => "wrong pass phrase"))
+        ret = Dict("result" => false, "message from Jetelina" => "wrong pass phrase")
     end
 
     return ret
 end
 """
-function configParamUpdate()
+function configParamUpdate(payload::Dict)
 
 	update configuration parameter
 
 # Arguments
+- payload::Dict: passed http data
 - return: ture/false in json form
 """
-function configParamUpdate()
-    param = jsonpayload()
+function configParamUpdate(payload::Dict)
+    param = payload
     return _configParamUpdate(param)
 end
 
@@ -499,24 +534,25 @@ function _configParamUpdate(param::Dict)
         end
 
 
-        ret = json(Dict("result" => cpur, "Jetelina" => "[{}]", "target" => key, "message from Jetelina" => jmsg))
+        ret = Dict("result" => cpur, "Jetelina" => "[{}]", "target" => key, "message from Jetelina" => jmsg)
     end
 
     return ret
 end
 """
-function getRelatedTableApi()
+function getRelatedTableApi(payload::Dict)
 
 	get the list of relational with 'table' or 'api'
 
 # Arguments
+- payload::Dict: passed http data
 - return: json: contains the list data
 """
-function getRelatedTableApi()
+function getRelatedTableApi(payload::Dict)
     searchKey::String = ""
     target::String = ""
-    table::String = jsonpayload("table")
-    api::String = jsonpayload("api")
+    table::String = payload["table"]
+    api::String = payload["api"]
     jmsg::String = string("compliment me!")
 
     if 0 < length(table)
@@ -529,20 +565,21 @@ function getRelatedTableApi()
 
     ret = ApiSqlListManager.getRelatedList(searchKey, target)
     if (0 < length(ret))
-        json(Dict("result" => true, "target" => target, "list" => ret, "message from Jetelina" => jmsg))
+        Dict("result" => true, "target" => target, "list" => ret, "message from Jetelina" => jmsg)
     else
-        json(Dict("result" => false, "target" => target, "list" => 0, "errmsg" => "Oh my, there is no initial APIs, guess somethi' had happend at uploading file, ah..... sorry"))
+        Dict("result" => false, "target" => target, "list" => 0, "errmsg" => "Oh my, there is no initial APIs, guess somethi' had happend at uploading file, ah..... sorry")
     end
 end
 """
-function switchDB()
+function switchDB(payload::Dict)
 
 	switching user handle database
 
 # Arguments
+- payload::Dict: passed http data
 """
-function switchDB()
-    db::String = jsonpayload("param")
+function switchDB(payload::Dict)
+    db::String = payload["param"]
     jmsg::String = string("compliment me!")
 
     if (!isnothing(db) && db != "")
@@ -550,32 +587,34 @@ function switchDB()
         j_config.JC["dbtype"] = db
     end
 
-    return json(Dict("result" => true, "message from Jetelina" => jmsg))
+    return Dict("result" => true, "message from Jetelina" => jmsg)
 end
 """
-function searchErrorLog()
+function searchErrorLog(payload::Dict)
 
 	searching orderd log as 'errnum' in log file
 
 # Arguments
+- payload::Dict: passed http data
 - return::String  string in log file has 'errnum'
 """
-function searchErrorLog()
-    errnum = jsonpayload("errnum")
+function searchErrorLog(payload::Dict)
+    errnum = payload["errnum"]
     err = JLog.searchinLogfile(errnum)
-    return json(Dict("result" => true, "errlog" => "$err"))
+    return Dict("result" => true, "errlog" => "$err")
 end
 """
-function prepareDbEnvironment()
+function prepareDbEnvironment(payload::Dict)
 
 	simply connection check
 
 # Arguments
+- payload::Dict: passed http data
 - return::String  success -> true, fail -> false
 """
-function prepareDbEnvironment()
-    db::String = jsonpayload("db")
-    mode::String = jsonpayload("mode")
+function prepareDbEnvironment(payload::Dict)
+    db::String = payload["db"]
+    mode::String = payload["mode"]
     available::Bool = false
     db_config::String = ""
     df::DataFrame = DataFrame()
@@ -624,29 +663,31 @@ function prepareDbEnvironment()
         if !available
             # change config parameter
             if j_config.configParamUpdate(Dict(db_config => "true"))
-                return json(Dict("result" => true, "Jetelina" => "[{}]"))
+                return Dict("result" => true, "Jetelina" => "[{}]")
             else
                 err = """Oh my, failed at updating configuration $db_config"""
-                return json(Dict("result" => false, "Jetelina" => "[{}]", "errmsg" => "$err"))
+                return Dict("result" => false, "Jetelina" => "[{}]", "errmsg" => "$err")
             end
+        else
+#            return Dict("result" => true, "Jetelina" => "[{}]")
         end
     else
         err = """Ooops, failed at checkin' the connection, may need to update the connection parameters. <start>type 'show parameter'<st>which ... -> type to point parameter like 'my_password'<st>type 'change parameter'<st>set your new data for updating<end>then try again. rely on me :)"""
-        return json(Dict("result" => false, "Jetelina" => copy.(eachrow(df)), "preciousmsg" => "$err"))
+        return Dict("result" => false, "Jetelina" => copy.(eachrow(df)), "preciousmsg" => "$err")
     end
 end
 """
-function getApiExecutionSpeed(apino)
+function getApiExecutionSpeed(payload::Dict)
 
 	get api execution speed data.
 
 # Arguments
-- `apino::String`: target api name
+- payload::Dict: passed http data
 - return: json: contains the list data
 """
-function getApiExecutionSpeed()
-    apino::String = jsonpayload("apino")
-    fname::String = joinpath(@__DIR__, JFiles.getFileNameFromLogPath(j_config.JC["apiperformancedatapath"]), apino)
+function getApiExecutionSpeed(payload::Dict)
+    apino::String = payload["apino"]
+    fname::String = joinpath(JFiles.getFileNameFromLogPath(j_config.JC["apiperformancedatapath"]), apino)
     maxrow::Int = j_config.JC["json_max_lines"]
     ret = ""
 
@@ -656,47 +697,50 @@ function getApiExecutionSpeed()
         linecount::Int = 0
 
         if (0 < nrow(df))
-            ret = json(Dict("result" => true, "Jetelina" => copy.(eachrow(df))))
+            ret = Dict("result" => true, "Jetelina" => copy.(eachrow(df)))
         else
-            ret = json(Dict("result" => true, "Jetelina" => "[{}]", "target" => apino, "message from Jetelina" => "the data is not yet"))
+            ret = Dict("result" => true, "Jetelina" => "[{}]", "target" => apino, "message from Jetelina" => "the data is not yet")
         end
     else
-        ret = json(Dict("result" => true, "Jetelina" => "[{}]", "target" => apino, "message from Jetelina" => "the data is not yet"))
+        ret = Dict("result" => true, "Jetelina" => "[{}]", "target" => apino, "message from Jetelina" => "the data is not yet")
     end
 
     return ret
 end
 
-function getAiChatCommand()
-    chatsentence::String = jsonpayload("chat_sentence")
+function getAiChatCommand(payload::Dict)
+    chatsentence::String = payload["chat_sentence"]
     ret = ""
 
     if !isnothing(chatsentence)
         cmd_id, score = JAiE5ChatController.getAiChatCommand(strip(chatsentence))
 
         if cmd_id != "CMD_NOT_FOUND"
-            ret = json(Dict("result" => true, "action" => cmd_id, "score" => score))
+            ret = Dict("result" => true, "action" => cmd_id, "score" => score)
         else
-            ret = json(Dict("result" => false, "action" => cmd_id, "score" => score))
+            ret = Dict("result" => false, "action" => cmd_id, "score" => score)
         end
     else
-        ret = json(Dict("result" => false, "action" => "", "score" => "", "message from Jetelina" => "no input character"))
+        ret = Dict("result" => false, "action" => "", "score" => "", "message from Jetelina" => "no input character")
     end
 
     return ret
 end
 """
-function execTableMigration()
+function execTableMigration(payload::Dict)
 
 	execute migration not-Jetelna table to Jetelina table by ordering. 
     this function calls DBDataController.mig_execute_migration(tableName,stichwort)
-	ordered table name is posted as the name 'tablename' in jsonpayload().
+	ordered table name is posted as the name 'tablename' in payload.
+
+# Arguments
+- payload::Dict: passed http data
 """
-function execTableMigration()
+function execTableMigration(payload::Dict)
     if !isnothing(JSession.get())
         ret = ""
-        tableName::Vector = jsonpayload("tablename")
-        stichwort::String = jsonpayload("pass")
+        tableName::Vector = payload["tablename"]
+        stichwort::String = payload["pass"]
         if !isnothing(tableName)
             ret = DBDataController.mig_execute_migration(tableName, stichwort)
         end
@@ -707,17 +751,20 @@ function execTableMigration()
     end
 end
 """
-function revertTableMigration()
+function revertTableMigration(payload::Dict)
 
 	revert migration Jetelna table to not-Jetelina table by ordering. 
     this function calls DBDataController.mig_revert_migration(tableName,stichwort)
-	ordered table name is posted as the name 'tablename' in jsonpayload().
+	ordered table name is posted as the name 'tablename' in payload.
+
+# Arguments
+- payload::Dict: passed http data
 """
-function revertTableMigration()
+function revertTableMigration(payload::Dict)
     if !isnothing(JSession.get())
         ret = ""
-        tableName::Vector = jsonpayload("tablename")
-        stichwort::String = jsonpayload("pass")
+        tableName::Vector = payload["tablename"]
+        stichwort::String = payload["pass"]
         if !isnothing(tableName)
             ret = DBDataController.mig_revert_migration(tableName, stichwort)
         end

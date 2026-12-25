@@ -19,7 +19,7 @@ functions
 module PgIVMController
 
 using CSV, LibPQ, DataFrames, IterTools, Tables, Dates
-using Jetelina.JFiles, Jetelina.JLog, Jetelina.ApiSqlListManager, Jetelina.JMessage, Jetelina.JSession, Jetelina.PgDBController
+using Jetelina.JFiles, Jetelina.JLog, Jetelina.ApiSqlListManager, Jetelina.JMessage, Jetelina.JSession
 import Jetelina.ConfigManager as j_config
 
 
@@ -147,7 +147,7 @@ function dropIVMtable(ivmapino::String)
 - return: tuple (boolean: true -> success/false -> get fail, JSON)
 """
 function dropIVMtable(ivmapino::String)
-    PgDBController.dropTable(["$ivmapino"])
+    Jetelina.PgDBController.dropTable(["$ivmapino"])
 end
 """
 function compareJsAndJv(conn, apino)
@@ -292,7 +292,7 @@ function executeJVApi(conn,ivmapino::String)
 """
 function executeJVApi(conn, ivmapino::String)
     sql::String = jvSqlSentence(ivmapino)
-    return PgDBController.doSelect(sql, "measure")
+    return Jetelina.PgDBController.doSelect(sql, "measure")
 end
 """
 function jvSqlSentence(ivmapino::String)
@@ -325,7 +325,7 @@ function executeJSApi(conn, apino::String)
     target_api = subset(ApiSqlListManager.Df_JetelinaSqlList, :apino => ByRow(==(apino)), skipmissing = true)
     sql::String = string(target_api[!,:sql][1], " ", target_api[!,:subquery][1])
 
-    return PgDBController.doSelect(sql,"measure")
+    return Jetelina.PgDBController.doSelect(sql,"measure")
 end
 
 end

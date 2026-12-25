@@ -72,26 +72,26 @@ function _mime_type(filepath::String)::String
 end
 
 """
-function _serve_static(relpath::String)
+function _serve_static(relpath::AbstractString)
 
     Serve a static file under public/ with path-traversal protection.
 
 # Arguments
-- `relpath::String`: relative path requested under public/
+- `relpath::AbstractString`: relative path requested under public/
 - return: HTTP.Response containing file bytes or 404 page
 """
-function _serve_static(relpath::String)::HTTP.Response
+function _serve_static(relpath::AbstractString)::HTTP.Response
     clean_rel = lstrip(relpath, '/')
     fullpath = normpath(joinpath(PUBLIC_DIR, clean_rel))
 
     # Prevent directory traversal outside PUBLIC_DIR
     if !startswith(fullpath, PUBLIC_DIR) || !isfile(fullpath)
         err404 = joinpath(PUBLIC_DIR, "error-404.html")
-        body = isfile(err404) ? read(err404) : "404 Not Found"
+        body = isfile(err404) ? Base.read(err404) : "404 Not Found"
         return HTTP.Response(404, ["Content-Type" => "text/html; charset=utf-8"], body)
     end
 
-    return HTTP.Response(200, ["Content-Type" => _mime_type(fullpath)], read(fullpath))
+    return HTTP.Response(200, ["Content-Type" => _mime_type(fullpath)], Base.read(fullpath))
 end
 
 """

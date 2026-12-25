@@ -21,12 +21,14 @@ export up
 #===
   1. Foundation Layer: utilities, configuration, and logging
 ===#
-include("engine/JFiles.jl")
 include("engine/JMessage.jl")
+include("engine/JFiles.jl")
 include("engine/JSession.jl")
 include("engine/ConfigManager.jl")
 include("engine/JLog.jl")
+include("engine/ApiAccessCounter.jl")
 include("engine/LogFileRotator.jl")
+include("engine/ApiSqlListManager.jl")
 
 #===
   2. Database Adapter Layer: ordered from DataType -> SQLManager -> Controller
@@ -58,10 +60,8 @@ include("engine/db_adapters/mongo/MonDBController.jl")
 #===
   3. Core Engine Layer: SQL analysis, DB execution, E5 inference, and timers... and test
 ===#
-include("engine/SQLAnalyzer.jl")
-include("engine/ApiSqlListManager.jl")
-include("engine/ApiAccessCounter.jl")
 include("engine/DBDataController.jl")
+include("engine/SQLAnalyzer.jl")
 include("engine/JAiE5ChatController.jl")
 include("engine/JTimer.jl")
 include("engine/Jtest.jl")
@@ -84,9 +84,9 @@ function up(; host::String = "0.0.0.0", port::Int = 8000)
 - `port::Int`: listening port number (default: 8000)
 """
 function up(; host::String = "0.0.0.0", port::Int = 8000)
-    Router.register_routes!()
+    JRouter.register_routes!()
     @info "Jetelina v4.5.0 (HTTP.jl) starting at http://$(host):$(port)"
-    HTTP.serve(Router.ROUTER, host, port)
+    HTTP.serve(JRouter.ROUTER, host, port)
 end
 
 end # module Jetelina

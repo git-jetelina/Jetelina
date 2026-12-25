@@ -32,9 +32,9 @@ JMessage.showModuleInCompiling(@__MODULE__)
 
 export Df_JetelinaSqlList, readSqlList2DataFrame, writeTolist, updateApiList, deleteTableFromlist, sqlDuplicationCheck, jsjvmatching2DataFrame, Df_JsJvList
 
-const sqlFile = JFiles.getFileNameFromDictionaryPath(j_config.JC["sqllistfile"])
-const tableapiFile = JFiles.getFileNameFromDictionaryPath(j_config.JC["tableapifile"])
-const jsjvFile = JFiles.getFileNameFromDictionaryPath(j_config.JC["jsjvmatchingfile"])
+sqlFile::String = ""
+tableapiFile::String = ""
+jsjvFile::String = ""
 
 """
 function __init__()
@@ -44,6 +44,9 @@ function __init__()
 function __init__()
     @info "=== ApiSqlListManager init ==="
     _setApiSequenceNumber()
+    global sqlFile = JFiles.getFileNameFromDictionaryPath(j_config.JC["sqllistfile"])
+    global tableapiFile = JFiles.getFileNameFromDictionaryPath(j_config.JC["tableapifile"])
+    global jsjvFile = JFiles.getFileNameFromDictionaryPath(j_config.JC["jsjvmatchingfile"])
 end
 """
 function _setApiSequenceNumber

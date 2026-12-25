@@ -23,11 +23,6 @@ JMessage.showModuleInCompiling(@__MODULE__)
 
 export getAiChatCommand
 
-
-const MODEL_PATH = getFileNameFromModelPath(j_config.JC["onnxfile"])
-const PREFIX = j_config.JC["onnxprefix"]
-const CSV_PATH = getFileNameFromDictionaryPath(j_config.JC["chatcommandlist"])
-
 struct CommandEngine
     model::ONNXRunTime.InferenceSession
     tokenizer::HuggingFaceTokenizers.Tokenizer
@@ -35,6 +30,18 @@ struct CommandEngine
     master_embeddings::Matrix{Float32} 
 end
 
+MODEL_PATH::String = ""
+PREFIX::String = ""
+CSV_PATH::String = ""
+
+function __init__()
+    global MODEL_PATH = getFileNameFromModelPath(j_config.JC["onnxfile"])
+    global PREFIX = j_config.JC["onnxprefix"]
+    global CSV_PATH = getFileNameFromDictionaryPath(j_config.JC["chatcommandlist"])
+    # initialize the E5 ONNX engine
+    global engine = init_engine()
+
+end
 """
 function get_embedding(model::ONNXRunTime.InferenceSession, tokenizer::HuggingFaceTokenizers.Tokenizer, text::String)
 
@@ -122,9 +129,6 @@ function init_engine()
     @info "--- Finish the initialization ---"
     return CommandEngine(model, tokenizer, command_ids, master_embeddings)
 end
-
-# initialize the E5 ONNX engine
-engine = init_engine()
 
 """
 function predict_command(engine::CommandEngine, user_input::AbstractString)

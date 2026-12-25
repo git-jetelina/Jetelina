@@ -16,7 +16,7 @@ functions
 module PgTestDBController
 
 using CSV, LibPQ, DataFrames, IterTools, Tables
-using Jetelina.JFiles, Jetelina.JLog, Jetelina.JMessage, Jetelina.ApiSqlListManager, Jetelina.PgDBController
+using Jetelina.JFiles, Jetelina.JLog, Jetelina.JMessage, Jetelina.ApiSqlListManager
 import Jetelina.ConfigManager as j_config
 
 JMessage.showModuleInCompiling(@__MODULE__)
