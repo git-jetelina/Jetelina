@@ -61,8 +61,10 @@ function _readConfig()
 				ret = _getSetting(l[i])
 				if ret[2] == "true" || ret[2] == "false"
 					JC[ret[1]] = parse(Bool, ret[2])
+				elseif (!isempty(ret[2]) && all(isdigit, ret[2]))
+					JC[ret[1]] = parse(Int, ret[2])
 				else
-					JC[ret[1]] = ret[2]
+					JC[ret[1]] = String(ret[2])
 				end
 			elseif startswith(lowertext, dicmark)
 				ret = _getDic(l[i])
@@ -236,8 +238,10 @@ function configParamUpdate(d::Dict)
 			#
 			if var == "true" || var == "false"
 				JC[param] = parse(Bool, var)
+			elseif (var isa AbstractString && !isempty(var) && all(isdigit, var))
+				JC[param] = parse(Int, var)
 			else
-				JC[param] = var
+				JC[param] = var isa AbstractString ? String(var) : var
 
 				#===
 					Tips:
