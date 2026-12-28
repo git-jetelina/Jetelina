@@ -3,6 +3,10 @@ set -e
 
 PORT="${1:-8000}"
 
+# スクリプトのある bin/ ディレクトリの1つ上（プロジェクトルート）へ移動
+PROJECT_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$PROJECT_ROOT" || exit 1
+
 # 1. Jetelina.up() を実行している Julia プロセスを検出して SIGINT (Ctrl+C 相当) を送信
 PIDS=$(pgrep -f "Jetelina.up" || true)
 

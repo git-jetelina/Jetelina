@@ -15,11 +15,12 @@ functions
 	_wrap_post(handler)        wrap POST controller with JSON parsing and session binding
 	_wrap_multipart(handler)   wrap multipart/form-data POST endpoint
 	register_routes!()         register all route URLs to ROUTER
+	_dev_hot_reload!()         synchronize modified code, config, and dictionary in DEV mode
 """
 module JRouter
 
 using HTTP, JSON3
-using Jetelina.JFiles, Jetelina.JLog, Jetelina.JSession, Jetelina.JMessage
+using Jetelina.JFiles, Jetelina.JLog, Jetelina.JSession, Jetelina.JMessage, Jetelina.ConfigManager
 using Jetelina.PostDataController, Jetelina.GetDataController, Jetelina.FileUploadController
 
 JMessage.showModuleInCompiling(@__MODULE__)
@@ -134,17 +135,23 @@ function _wrap_get(handler::Function)
 - `handler::Function`: zero-argument GET controller function
 - return: HTTP.Request handler function
 """
+# 起動時に古いクロージャが固定されるのを防ぎ、常に最新の関数を呼び出す
 function _wrap_get(handler::Function)
     return function (req::HTTP.Request)
+        _dev_hot_reload!()
         sid = _extract_sid(req)
         JSession.attach_session!(sid)
         task_local_storage(:new_sid, nothing)
         try
-            res = handler()
+            # invokelatest を使うことで Revise で更新された最新の定義を確実に実行する
+            res = Base.invokelatest(handler)
             return _format_response(res, sid)
         catch e
+#            Base.showerror(stderr, e, catch_backtrace())
+#            println(stderr)
             errnum = JLog.getLogHash()
-            JLog.writetoLogfile("[errnum:$errnum] JRouter GET error ($(req.target)): $e")
+    trace = sprint(showerror, e, catch_backtrace())
+            JLog.writetoLogfile("[errnum:$errnum] JRouter GET error ($(req.target)): $trace")
             return HTTP.Response(500, ["Content-Type" => "application/json"], JSON3.write(Dict("result" => false, "errmsg" => string(e))))
         end
     end
@@ -161,6 +168,7 @@ function _wrap_post(handler::Function)
 """
 function _wrap_post(handler::Function)
     return function (req::HTTP.Request)
+        _dev_hot_reload!()
         sid = _extract_sid(req)
         JSession.attach_session!(sid)
         task_local_storage(:new_sid, nothing)
@@ -169,11 +177,16 @@ function _wrap_post(handler::Function)
             payload = isempty(body_str) ? Dict{String, Any}() : JSON3.read(body_str, Dict{String, Any})
 
             # Pass parsed payload Dict explicitly to controller
-            res = handler(payload)
+            #res = handler(payload)
+            res = Base.invokelatest(handler, payload)
             return _format_response(res, sid)
         catch e
+#           Base.showerror(stderr, e, catch_backtrace())
+#            println(stderr)
             errnum = JLog.getLogHash()
-            JLog.writetoLogfile("[errnum:$errnum] JRouter POST error ($(req.target)): $e")
+trace = sprint(showerror, e, catch_backtrace())
+    JLog.writetoLogfile("[errnum:$errnum] JRouter POST error ($(req.target)): $trace")
+#            JLog.writetoLogfile("[errnum:$errnum] JRouter POST error ($(req.target)): $e")
             return HTTP.Response(500, ["Content-Type" => "application/json"], JSON3.write(Dict("result" => false, "errmsg" => string(e))))
         end
     end
@@ -190,11 +203,13 @@ function _wrap_multipart(handler::Function)
 """
 function _wrap_multipart(handler::Function)
     return function (req::HTTP.Request)
+        _dev_hot_reload!()
         sid = _extract_sid(req)
         JSession.attach_session!(sid)
         task_local_storage(:new_sid, nothing)
         try
-            res = handler(req)
+#            res = handler(req)
+            res = Base.invokelatest(handler, payload)
             return _format_response(res, sid)
         catch e
             errnum = JLog.getLogHash()
@@ -333,6 +348,41 @@ function register_routes!()
       Static assets fallback (CSS, JS, images, fonts under public/)
     ===#
     HTTP.register!(ROUTER, "GET", "/**", req -> _serve_static(HTTP.URI(req.target).path))
+end
+const _DEV_MTIMES = Dict{String, Float64}()
+
+"""
+function _dev_hot_reload!()
+
+    In DEV mode (when Revise is loaded), synchronize modified Julia files,
+    reload JetelinaConfig.cnf via ConfigManager._readConfig(), and regenerate
+    scenario.js via ConfigManager.createScenario() when base.jdic changes.
+"""
+function _dev_hot_reload!()
+    isdefined(Main, :Revise) || return
+
+    # 1. Reload modified Julia source files (*.jl)
+    Main.Revise.revise()
+
+    # 2. Reload config/JetelinaConfig.cnf if modified
+    cfg_path = joinpath(JFiles.PROJECT_ROOT, "config", "JetelinaConfig.cnf")
+    if isfile(cfg_path)
+        mt = mtime(cfg_path)
+        if Base.get(_DEV_MTIMES, cfg_path, 0.0) != mt
+            _DEV_MTIMES[cfg_path] = mt
+            Base.invokelatest(ConfigManager._readConfig)
+        end
+    end
+
+    # 3. Regenerate public/jetelina/js/scenario.js if data/models/base.jdic is modified
+    dic_path = joinpath(JFiles.PROJECT_ROOT, "data", "models", "base.jdic")
+    if isfile(dic_path)
+        mt = mtime(dic_path)
+        if Base.get(_DEV_MTIMES, dic_path, 0.0) != mt
+            _DEV_MTIMES[dic_path] = mt
+            Base.invokelatest(ConfigManager.createScenario)
+        end
+    end
 end
 
 end # module JRouter

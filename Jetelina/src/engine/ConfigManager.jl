@@ -213,7 +213,7 @@ function configParamUpdate(d::Dict)
 """
 function configParamUpdate(d::Dict)
 	dn = collect(keys(d))
-	
+	@info "chk1"
 	configfile = JFiles.getFileNameFromConfigPath(defaultConfigFile)
 	configfile_tmp = string(configfile, ".tmp")
 	configChangeHistoryFile = JFiles.getFileNameFromLogPath(JC["config_change_history_file"])
