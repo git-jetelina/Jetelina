@@ -43,8 +43,8 @@ function open_connection()
 """
 function open_connection()
     rhost = string(j_config.JC["redis_host"])
-    rport = parse(Int, j_config.JC["redis_port"])
-    rdb = parse(Int, j_config.JC["redis_dbname"])
+    rport = j_config.JC["redis_port"]
+    rdb = j_config.JC["redis_dbname"]
     rpassword = string(j_config.JC["redis_password"])
 
     return conn = Redis.RedisConnection(host="$rhost", port=rport, password="$rpassword", db=rdb)

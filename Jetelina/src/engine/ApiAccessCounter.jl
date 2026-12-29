@@ -33,21 +33,6 @@ function main()
 
 """
 function main()
-#   interval::Integer = parse(Int, j_config.JC["analyze_interval"])
-
-#    if isinteger(interval)
-#        interval = interval * 60 * 60 # transfer hr -> sec
-#        JLog.writetoLogfile(string("ApiAccessCounter.main() start with : ", j_config.JC["analyze_interval"], " hr interval"))
-
-#        task = @async while procflg[]
-#            collectApiAccessNumbers()
-#            sleep(interval)
-#        end
-#    else
-#        err = string(JC["analyze_interval"], " is not set in perfect")
-#        println(err)
-#        JLog.writetoLogfile("ApiAccessCounter.main() error: $err")
-#    end
 end
 """
 function collectApiAccessNumbers()

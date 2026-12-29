@@ -49,7 +49,7 @@ function open_connection()
 """
 function open_connection()
 	host = string(j_config.JC["mongodb_host"])
-	port = parse(Int, j_config.JC["mongodb_port"])
+	port = j_config.JC["mongodb_port"]
 	db = string(j_config.JC["mongodb_dbname"])
 	user = string(j_config.JC["mongodb_user"])
 	password = string(j_config.JC["mongodb_password"])

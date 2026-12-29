@@ -215,7 +215,6 @@ function configParamUpdate(d::Dict)
 """
 function configParamUpdate(d::Dict)
 	dn = collect(keys(d))
-	@info "chk1"
 	configfile = JFiles.getFileNameFromConfigPath(defaultConfigFile)
 	configfile_tmp = string(configfile, ".tmp")
 	configChangeHistoryFile = JFiles.getFileNameFromLogPath(JC["config_change_history_file"])
@@ -295,7 +294,9 @@ function configParamUpdate(d::Dict)
 			# ref. around 242
 			operator = ""
 			if "jetelinadb" ∉ dn
-				operator = JSession.get()[1];
+				if !isnothing(JSession.get())
+					operator = JSession.get()[1];
+				end
 			else
 				operator = "it is me"
 			end

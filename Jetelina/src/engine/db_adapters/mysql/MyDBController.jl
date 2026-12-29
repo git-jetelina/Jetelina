@@ -153,7 +153,7 @@ function open_connection()
     pwd = j_config.JC["my_password"]
 #    db = j_config.JC["my_dbname"]
     db = ""
-    nport = parse(Int, j_config.JC["my_port"])
+    nport = j_config.JC["my_port"]
     sock = j_config.JC["my_unix_socket"]
 
     if j_config.JC["my_work"]
@@ -661,7 +661,7 @@ function _executeApi(apino::String, sql_str::String)
         if startswith(apino, "js")
             # select 
             df = DataFrame(sql_ret)
-            pagingnum = parse(Int, j_config.JC["paging"])
+            pagingnum = j_config.JC["paging"]
             if pagingnum < nrow(df)
                 jmsg = string("data number over ", pagingnum, " you should set paging paramter in this SQL, it is not my business")
             end
@@ -752,7 +752,7 @@ function doSelect(sql::String, mode::String)
         df = DataFrame(columntable(DBInterface.execute(conn, sql)))
         jmsg::String = ""
 
-        if parse(Int, j_config.JC["selectlimit"]) < nrow(df)
+        if j_config.JC["selectlimit"] < nrow(df)
             dfmax::Integer = nrow(df)
             if !contains(sql, "limit")
                 sql = string(sql, " limit 10")

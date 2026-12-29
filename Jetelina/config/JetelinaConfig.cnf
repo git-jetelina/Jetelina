@@ -24,7 +24,7 @@
 #      operationhistoryfilesize: MB order ex. 10MB -> 10
 #      apiperformancedatapath: container path name of each api execution speed files
 @jdic version:"version"
-version = 4.0
+version = 4.5
 
 @jdic debug:"debug"
 debug = false

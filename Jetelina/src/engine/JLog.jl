@@ -34,7 +34,7 @@ function _logfileOpen()
 """
 function _logfileOpen()
 	logfile = JFiles.getFileNameFromLogPath(j_config.JC["logfile"])
-	logfilemaxsize = parse(Int, j_config.JC["logfilesize"])
+	logfilemaxsize = j_config.JC["logfilesize"]
 
 	try
 		if ispath(logfile)
@@ -105,7 +105,7 @@ function writetoSQLLogfile(apino, exetime, dbtype)
 			ref: SQLAnalyzer.createAnalyzedJsonFile()
 	===#
 	sqllogfile = JFiles.getFileNameFromLogPath(j_config.JC["sqllogfile"])
-	sqlfilemaxsize = parse(Int, j_config.JC["sqllogfilesize"])
+	sqlfilemaxsize = j_config.JC["sqllogfilesize"]
 
 	thefirstflg::Bool = true
     if !isfile(sqllogfile)
@@ -151,7 +151,7 @@ function writetoOperationHistoryfile(operationstr::String)
 			JSession.get() returns tuple as (username, userid)
 	===#
 	operationfile = JFiles.getFileNameFromLogPath(j_config.JC["operationhistoryfile"])
-	operationfilemaxsize = parse(Int, j_config.JC["operationhistoryfilesize"])
+	operationfilemaxsize = j_config.JC["operationhistoryfilesize"]
 	sessiondata = JSession.get()
 
 	thefirstflg::Bool = true

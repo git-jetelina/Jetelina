@@ -43,10 +43,10 @@ function __init__()
 """
 function __init__()
     @info "=== ApiSqlListManager init ==="
-    _setApiSequenceNumber()
     global sqlFile = JFiles.getFileNameFromDictionaryPath(j_config.JC["sqllistfile"])
     global tableapiFile = JFiles.getFileNameFromDictionaryPath(j_config.JC["tableapifile"])
     global jsjvFile = JFiles.getFileNameFromDictionaryPath(j_config.JC["jsjvmatchingfile"])
+    _setApiSequenceNumber()
 end
 """
 function _setApiSequenceNumber

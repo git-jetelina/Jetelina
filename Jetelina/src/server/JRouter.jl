@@ -147,8 +147,6 @@ function _wrap_get(handler::Function)
             res = Base.invokelatest(handler)
             return _format_response(res, sid)
         catch e
-#            Base.showerror(stderr, e, catch_backtrace())
-#            println(stderr)
             errnum = JLog.getLogHash()
             trace = sprint(showerror, e, catch_backtrace())
             JLog.writetoLogfile("[errnum:$errnum] JRouter GET error ($(req.target)): $trace")
@@ -181,12 +179,9 @@ function _wrap_post(handler::Function)
             res = Base.invokelatest(handler, payload)
             return _format_response(res, sid)
         catch e
-#           Base.showerror(stderr, e, catch_backtrace())
-#            println(stderr)
             errnum = JLog.getLogHash()
             trace = sprint(showerror, e, catch_backtrace())
             JLog.writetoLogfile("[errnum:$errnum] JRouter POST error ($(req.target)): $trace")
-#            JLog.writetoLogfile("[errnum:$errnum] JRouter POST error ($(req.target)): $e")
             return HTTP.Response(500, ["Content-Type" => "application/json"], JSON3.write(Dict("result" => false, "errmsg" => string(e))))
         end
     end
@@ -208,12 +203,12 @@ function _wrap_multipart(handler::Function)
         JSession.attach_session!(sid)
         task_local_storage(:new_sid, nothing)
         try
-#            res = handler(req)
             res = Base.invokelatest(handler, payload)
             return _format_response(res, sid)
         catch e
             errnum = JLog.getLogHash()
-            JLog.writetoLogfile("[errnum:$errnum] JRouter Multipart error ($(req.target)): $e")
+            trace = sprint(showerror, e, catch_backtrace())
+            JLog.writetoLogfile("[errnum:$errnum] JRouter Multipart error ($(req.target)): $trace")
             return HTTP.Response(500, ["Content-Type" => "application/json"], JSON3.write(Dict("result" => false, "errmsg" => string(e))))
         end
     end
